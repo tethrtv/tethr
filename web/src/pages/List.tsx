@@ -62,6 +62,9 @@ function storedView(): 'rows' | 'covers' {
   }
 }
 
+const perPage = 1000
+const step = 300
+
 type Where = { profileID?: number; profileKind?: string }
 
 const addressKey = (username: string, slug: string, profileID?: number) => [
@@ -103,6 +106,7 @@ function ListPage({ id, opened, profileID, profileKind }: { id: number; opened: 
   const [hideWatched, setHideWatched] = useState(false)
   const [order, setOrder] = useState<Order | (typeof ruleOrders)[number] | undefined>()
   const [find, setFind] = useState('')
+  const [drawn, setDrawn] = useState(step)
   const [view, setView] = useState(storedView)
   const query = profileID ? { profile_id: profileID } : {}
 
@@ -110,22 +114,40 @@ function ListPage({ id, opened, profileID, profileKind }: { id: number; opened: 
     queryKey: ['list', id, profileID ?? 0, kind, hideWatched, order?.label],
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const { data, response } = await api.GET('/v1/lists/{id}/items', {
-        params: {
-          path: { id },
-          query: {
-            ...query,
-            limit: 1000,
-            type: kind === 'all' ? undefined : kind,
-            hide_watched: hideWatched || undefined,
-            sort_by: order?.by,
-            sort_how: order?.how,
+      const pageOf = (n: number) =>
+        api.GET('/v1/lists/{id}/items', {
+          params: {
+            path: { id },
+            query: {
+              ...query,
+              limit: perPage,
+              page: n,
+              type: kind === 'all' ? undefined : kind,
+              hide_watched: hideWatched || undefined,
+              sort_by: order?.by,
+              sort_how: order?.how,
+            },
           },
-        },
-      })
-      if (response.status === 404) return null
-      if (!data) throw new Error('could not load the list')
-      return data
+        })
+      for (let tries = 0; tries < 2; tries++) {
+        const { data, error, response } = await pageOf(1)
+        if (response.status === 404) return null
+        if (error) throw error
+        if (!data) throw new Error('could not load the list')
+        const pages = Math.ceil(data.total / perPage)
+        const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => pageOf(i + 2)))
+        for (const r of rest) {
+          if (r.error) throw r.error
+          if (!r.data) throw new Error('could not load the list')
+        }
+        const items = [...data.items, ...rest.flatMap((r) => r.data?.items ?? [])]
+        const steady =
+          rest.every((r) => r.data?.total === data.total) &&
+          items.length === data.total &&
+          new Set(items.map((i) => i.id)).size === items.length
+        if (steady) return { ...data, items }
+      }
+      throw new Error('The list changed while it was loading. Try again in a moment.')
     },
   })
   const refresh = () => {
@@ -159,7 +181,7 @@ function ListPage({ id, opened, profileID, profileKind }: { id: number; opened: 
   }, [shown, here, start, profileID, queries, navigate])
 
   if (page.data === null) return <MissingList signedIn={!!profileID} />
-  if (!page.data) return null
+  if (!page.data) return page.isError ? <p className={styles.error}>{problemMessage(page.error)}</p> : null
 
   const list = page.data.list
   const mine = list.access === 'mine' && !!profileID
@@ -176,6 +198,7 @@ function ListPage({ id, opened, profileID, profileKind }: { id: number; opened: 
   return (
     <div className={styles.page}>
       <Head list={list} mine={mine} profileID={profileID} profileKind={profileKind} onChange={refresh} />
+      {page.isError && <p className={styles.error}>{problemMessage(page.error)}</p>}
 
       <div className={`${styles.filters} ${own.filters}`}>
         <fieldset className={styles.options}>
@@ -242,7 +265,7 @@ function ListPage({ id, opened, profileID, profileKind }: { id: number; opened: 
           </p>
         ) : view === 'covers' ? (
           <ol className={own.covers}>
-            {items.map((i) => (
+            {items.slice(0, drawn).map((i) => (
               <CoverItem
                 key={i.id}
                 item={i}
@@ -259,13 +282,24 @@ function ListPage({ id, opened, profileID, profileKind }: { id: number; opened: 
             editable={editable}
             draggable={draggable}
             showRank={chosen.by === 'rank'}
+            drawn={drawn}
+            onDrawMore={() => setDrawn((s) => s + step)}
             profileID={profileID}
             onChange={refresh}
           />
         )}
+        {items.length > drawn && <MoreRows key={drawn} onNear={() => setDrawn((s) => s + step)} />}
       </section>
     </div>
   )
+}
+
+function MoreRows({ onNear }: { onNear: () => void }) {
+  const [ref, near] = useNear<HTMLDivElement>()
+  useEffect(() => {
+    if (near) onNear()
+  }, [near, onNear])
+  return <div ref={ref} aria-hidden="true" />
 }
 
 export function Option({
@@ -677,6 +711,8 @@ function Rows({
   editable,
   draggable,
   showRank,
+  drawn,
+  onDrawMore,
   profileID,
   onChange,
 }: {
@@ -685,6 +721,8 @@ function Rows({
   editable: boolean
   draggable: boolean
   showRank: boolean
+  drawn: number
+  onDrawMore: () => void
   profileID?: number
   onChange: () => void
 }) {
@@ -740,7 +778,7 @@ function Rows({
 
   return (
     <ol className={styles.rows}>
-      {order.map((item, index) => (
+      {order.slice(0, drawn).map((item, index) => (
         <Row
           key={item.id}
           ref={(el) => {
@@ -768,6 +806,7 @@ function Rows({
                   const to = e.key === 'ArrowUp' ? index - 1 : e.key === 'ArrowDown' ? index + 1 : -1
                   if (to < 0 || to >= order.length) return
                   e.preventDefault()
+                  if (to >= drawn) onDrawMore()
                   save(move(index, to))
                 }}
               >

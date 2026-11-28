@@ -382,7 +382,7 @@ function listNote(l: ImportList, earlier: boolean, films: boolean) {
   else if (!matched) note += ' Nothing to bring across.'
   else if (l.privacy === 'public') note += ' Comes across public.'
   if (l.snapshot && matched) note += ' Fills itself on MDBList, so this is a copy of what’s on it now.'
-  if (matched > 1000) note += ` A list holds up to 1,000 ${films ? 'films' : 'items'}.`
+  if (matched > 10000) note += ` A list holds up to 10,000 ${films ? 'films' : 'items'}.`
   return note
 }
 
@@ -514,7 +514,7 @@ function PastImport({ imp, profileID, onDone }: { imp: Import; profileID: number
       status = `${day(imp.applied_at)}. ${done.length ? `Added ${done.join(', ')}.` : full ? 'Nothing was added.' : 'Everything was already here.'}`
       if (done.length && skipped) status += ` ${count(skipped, 'item was', 'items were')} already here.`
       if (full)
-        status += ` ${count(full, 'film', 'films')} didn’t fit, as a list holds up to 1,000 films and a profile up to 100 lists.`
+        status += ` ${count(full, 'film', 'films')} didn’t fit, as a list holds up to 10,000 films and a profile up to 100 lists.`
   }
 
   return (

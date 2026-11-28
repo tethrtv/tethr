@@ -26,7 +26,7 @@ var (
 	ErrListSort        = errors.New("lists sort by rank, added, title or year, asc or desc")
 	ErrPublicList      = errors.New("kids and guest profiles can't make public lists")
 	ErrTooManyLists    = errors.New("a profile can have up to 100 lists")
-	ErrListFull        = errors.New("a list holds up to 1,000 items")
+	ErrListFull        = errors.New("a list holds up to 10,000 items")
 	ErrListOrder       = errors.New("an order names every item in the list once")
 	ErrListCover       = errors.New("a list's cover is one of its own items")
 	ErrListReadOnly    = errors.New("the list is shared with this profile to read, not to change")
@@ -34,7 +34,8 @@ var (
 
 const (
 	maxLists     = 100
-	maxListItems = 1000
+	maxListItems = 10000
+	maxTakenOut  = 1000
 	coverItems   = 4
 )
 

@@ -655,7 +655,7 @@ export interface paths {
         put?: never;
         /**
          * Keep a copy as a list of your own
-         * @description Makes a private list with the same name and the first 1,000 items in the same order. The copy doesn't change after that, and you can edit and share it like any other list.
+         * @description Makes a private list with the same name and the first 10,000 items in the same order. The copy doesn't change after that, and you can edit and share it like any other list.
          */
         post: operations["copyAutoList"];
         delete?: never;
@@ -788,7 +788,7 @@ export interface paths {
         put?: never;
         /**
          * Add to a list
-         * @description A list holds up to 1,000 items. Unlike the watchlist, watching something leaves it on the list.
+         * @description A list holds up to 10,000 items. Unlike the watchlist, watching something leaves it on the list.
          */
         post: operations["addToList"];
         delete?: never;
@@ -2713,7 +2713,7 @@ export interface components {
             name: string;
             /** @description HTML and Markdown formatting are taken out, then it's cut to 1,000 characters. */
             description?: string;
-            /** @description In list order. A list holds up to 1,000. */
+            /** @description In list order. A list holds up to 10,000. */
             items: components["schemas"]["ImportedItem"][];
         };
         MDBListKey: {

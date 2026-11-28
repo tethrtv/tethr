@@ -1765,7 +1765,7 @@ type ImportedList struct {
 	// Description HTML and Markdown formatting are taken out, then it's cut to 1,000 characters.
 	Description *string `json:"description,omitempty"`
 
-	// Items In list order. A list holds up to 1,000.
+	// Items In list order. A list holds up to 10,000.
 	Items []ImportedItem `json:"items"`
 
 	// Name Cut to 100 characters.

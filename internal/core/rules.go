@@ -111,7 +111,7 @@ func (r Rule) check() error {
 			return fmt.Errorf("%w: %s runs from a lower number to a higher one", ErrRule, g.name)
 		}
 	}
-	if len(r.LeftOut) > maxListItems {
+	if len(r.LeftOut) > maxTakenOut {
 		return errTooManyTakenOut
 	}
 	return nil
@@ -339,7 +339,7 @@ func leaveOut(ctx context.Context, q *store.Queries, viewer int64, l store.List,
 	if removed == 0 {
 		return 0, nil
 	}
-	if len(r.LeftOut) > maxListItems {
+	if len(r.LeftOut) > maxTakenOut {
 		return 0, errTooManyTakenOut
 	}
 	raw, err := ruleJSON(r)

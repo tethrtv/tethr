@@ -35,7 +35,7 @@ func listProblem(err error) (ProblemJSONResponse, int, bool) {
 	case errors.Is(err, core.ErrTooManyLists):
 		return problem("too_many_lists", "A profile can have up to 100 lists."), 422, true
 	case errors.Is(err, core.ErrListFull):
-		return problem("list_full", "A list holds up to 1,000 items."), 422, true
+		return problem("list_full", "A list holds up to 10,000 items."), 422, true
 	}
 	if p, ok := ruleProblem(err); ok {
 		return p, 400, true
