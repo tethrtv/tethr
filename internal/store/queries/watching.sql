@@ -6,7 +6,8 @@ RETURNING *;
 -- name: RecentWatchEvent :one
 SELECT * FROM watch_events
 WHERE profile_id = $1 AND title_id = $2 AND episode_id IS NOT DISTINCT FROM sqlc.narg(episode_id)
-  AND action = 'scrobble' AND created_at > $3
+  AND created_at > $3 AND import_id IS NULL
+  AND watched_at > $3 - CASE WHEN action = 'watch' THEN interval '0' ELSE interval '6 hours' END
 ORDER BY created_at DESC
 LIMIT 1;
 

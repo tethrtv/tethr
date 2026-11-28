@@ -700,7 +700,8 @@ func (q *Queries) ProfileByID(ctx context.Context, id int64) (Profile, error) {
 const recentWatchEvent = `-- name: RecentWatchEvent :one
 SELECT id, profile_id, title_id, episode_id, watched_at, action, grant_id, duration_seconds, created_at, import_id, precision FROM watch_events
 WHERE profile_id = $1 AND title_id = $2 AND episode_id IS NOT DISTINCT FROM $4
-  AND action = 'scrobble' AND created_at > $3
+  AND created_at > $3 AND import_id IS NULL
+  AND watched_at > $3 - CASE WHEN action = 'watch' THEN interval '0' ELSE interval '6 hours' END
 ORDER BY created_at DESC
 LIMIT 1
 `

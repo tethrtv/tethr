@@ -167,10 +167,19 @@ func sameID(a, b *int64) bool {
 	return a == nil && b == nil || a != nil && b != nil && *a == *b
 }
 
+// Two apps often report the same play at the same moment, so each check-then-log runs one at a time per profile.
+func lockPlays(ctx context.Context, tx pgx.Tx, profileID int64) error {
+	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('plays'), $1::int)", profileID)
+	return err
+}
+
 func scrobble(ctx context.Context, db *pgxpool.Pool, c Caller, s Scrobble, step func(*store.Queries, resolved) (ScrobbleResult, error)) (ScrobbleResult, error) {
 	s.Progress = min(max(s.Progress, 0), 100)
 	var result ScrobbleResult
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if err := lockPlays(ctx, tx, c.ProfileID); err != nil {
+			return err
+		}
 		q := store.New(tx)
 		if s.Ref.Kind != "movie" && s.Ref.Kind != "episode" {
 			return ErrNotFound
@@ -416,6 +425,9 @@ type SyncResult struct {
 func AddHistory(ctx context.Context, db *pgxpool.Pool, c Caller, watches []Watch) (SyncResult, error) {
 	var result SyncResult
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if err := lockPlays(ctx, tx, c.ProfileID); err != nil {
+			return err
+		}
 		q := store.New(tx)
 		for _, w := range watches {
 			if w.Ref.Kind != "movie" && w.Ref.Kind != "episode" {
@@ -431,6 +443,16 @@ func AddHistory(ctx context.Context, db *pgxpool.Pool, c Caller, watches []Watch
 				return err
 			}
 			at, precision := w.when(r)
+			if since := time.Now().Add(-duplicateWindow); precision == "time" && at.After(since) {
+				_, err := q.RecentWatchEvent(ctx, store.RecentWatchEventParams{ProfileID: c.ProfileID, TitleID: r.title.ID, EpisodeID: r.episodeID(), CreatedAt: since})
+				if err == nil {
+					result.Existing.add(w.Ref.Kind)
+					continue
+				}
+				if !errors.Is(err, pgx.ErrNoRows) {
+					return err
+				}
+			}
 			exists, err := q.WatchEventExists(ctx, store.WatchEventExistsParams{ProfileID: c.ProfileID, TitleID: r.title.ID, EpisodeID: r.episodeID(), WatchedAt: at})
 			if err != nil {
 				return err

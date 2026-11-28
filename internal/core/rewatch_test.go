@@ -51,6 +51,9 @@ func TestRewatch(t *testing.T) {
 	if got := next(); len(got) != 0 {
 		t.Fatalf("up next once finished = %+v", got)
 	}
+	if _, err := db.Exec(ctx, `UPDATE watch_events SET created_at = created_at - interval '1 day', watched_at = watched_at - interval '1 day'`); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := StartRewatch(ctx, db, profile, show); err != nil {
 		t.Fatal(err)

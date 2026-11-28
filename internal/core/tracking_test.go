@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -426,5 +427,80 @@ func TestWatchDates(t *testing.T) {
 	again, err := AddHistory(ctx, db, caller, []Watch{{Ref: inception(), Released: true}})
 	if err != nil || again.Added.Movies != 0 || len(again.IDs) != 0 {
 		t.Errorf("logging the release date twice = %+v, %v", again, err)
+	}
+}
+
+func TestOnePlayFromTwoApps(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, _, _ := connectedProfile(t, db)
+	plays := func() int {
+		t.Helper()
+		_, total, err := History(ctx, db, caller.ProfileID, HistoryFilter{}, Page{Page: 1, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return int(total)
+	}
+
+	if _, err := ScrobbleStop(ctx, db, caller, Scrobble{Ref: inception(), Progress: 97}); err != nil {
+		t.Fatal(err)
+	}
+	ticked, err := AddHistory(ctx, db, caller, []Watch{{Ref: inception(), At: time.Now()}})
+	if err != nil || ticked.Added.Movies != 0 || ticked.Existing.Movies != 1 {
+		t.Errorf("a tick-off right after a scrobble = %+v, %v", ticked, err)
+	}
+
+	matrix := Ref{Kind: "movie", IDs: IDs{TMDB: 603}}
+	if _, err := AddHistory(ctx, db, caller, []Watch{{Ref: matrix, At: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ScrobbleStop(ctx, db, caller, Scrobble{Ref: matrix, Progress: 97}); !errors.As(err, new(AlreadyScrobbled)) {
+		t.Errorf("a scrobble right after a tick-off = %v", err)
+	}
+	if got := plays(); got != 2 {
+		t.Errorf("plays = %d, want one each", got)
+	}
+
+	if added, err := AddHistory(ctx, db, caller, []Watch{{Ref: inception(), At: time.Now().Add(-48 * time.Hour)}}); err != nil || added.Added.Movies != 1 {
+		t.Errorf("an older play of the same film = %+v, %v", added, err)
+	}
+	interstellar := Ref{Kind: "movie", IDs: IDs{TMDB: 157336}}
+	if _, err := AddHistory(ctx, db, caller, []Watch{{Ref: interstellar, At: time.Now().Add(-48 * time.Hour)}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ScrobbleStop(ctx, db, caller, Scrobble{Ref: interstellar, Progress: 97}); err != nil || got.Action != "scrobble" {
+		t.Errorf("watching it again after logging an older play = %+v, %v", got, err)
+	}
+}
+
+func TestOnePlayWhenTwoAppsReportAtOnce(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, _, _ := connectedProfile(t, db)
+	for id := range int64(20) {
+		film := Ref{Kind: "movie", IDs: IDs{TMDB: 9000 + id}}
+		if _, err := LookUp(ctx, db, "movie", film.IDs, true); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		wg.Go(func() { _, _ = ScrobbleStop(ctx, db, caller, Scrobble{Ref: film, Progress: 97}) })
+		wg.Go(func() { _, _ = AddHistory(ctx, db, caller, []Watch{{Ref: film, At: time.Now()}}) })
+		wg.Wait()
+	}
+	if _, total, err := History(ctx, db, caller.ProfileID, HistoryFilter{}, Page{Page: 1, Limit: 20}); err != nil || total != 20 {
+		t.Errorf("plays = %d, %v, want one per film", total, err)
+	}
+
+	passedOn := Ref{Kind: "movie", IDs: IDs{TMDB: 9999}}
+	items, err := LookUp(ctx, db, "movie", passedOn.IDs, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO watch_events (profile_id, title_id, watched_at, action) VALUES ($1, $2, now() - interval '2 days', 'scrobble')`, caller.ProfileID, items[0].Title.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ScrobbleStop(ctx, db, caller, Scrobble{Ref: passedOn, Progress: 97}); err != nil || got.Action != "scrobble" {
+		t.Errorf("an old play passed on just now shouldn't block a new one = %+v, %v", got, err)
 	}
 }
