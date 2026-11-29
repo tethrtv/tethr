@@ -45,7 +45,7 @@ RETURNING *;
 SELECT * FROM device_codes WHERE device_code_hash = $1 FOR UPDATE;
 
 -- name: PendingDeviceCode :one
-SELECT d.*, a.name AS app_name, a.official
+SELECT d.*, a.name AS app_name, a.official, a.created_at AS app_created_at
 FROM device_codes d
 JOIN apps a ON a.id = d.app_id
 WHERE d.user_code = $1 AND d.status = 'pending' AND d.expires_at > now() AND a.suspended_at IS NULL
@@ -157,3 +157,9 @@ WITH changed AS (
     RETURNING name, owner_account_id
 )
 SELECT changed.name, o.email AS owner_email FROM changed LEFT JOIN accounts o ON o.id = changed.owner_account_id;
+
+-- name: AppHouseholds :one
+SELECT count(DISTINCT p.household_id) FROM oauth_grants g
+JOIN profiles p ON p.id = g.profile_id
+WHERE g.app_id = $1 AND g.revoked_at IS NULL
+  AND EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id = g.id AND t.revoked_at IS NULL AND t.refresh_expires_at > now());

@@ -24,7 +24,8 @@ func (s *Server) GetDevice(ctx context.Context, req GetDeviceRequestObject) (Get
 	if err != nil {
 		return nil, err
 	}
-	return GetDevice200JSONResponse{Code: device.UserCode, AppName: device.AppName, Official: device.Official}, nil
+	a := device.App
+	return GetDevice200JSONResponse{Code: device.UserCode, AppName: a.Name, Official: a.Official, RegisteredAt: a.RegisteredAt, Households: a.Households}, nil
 }
 
 func (s *Server) ApproveDevice(ctx context.Context, req ApproveDeviceRequestObject) (ApproveDeviceResponseObject, error) {
@@ -62,14 +63,14 @@ func (s *Server) GetAuthorization(ctx context.Context, req GetAuthorizationReque
 	if _, _, ok, err := s.signedIn(ctx); !ok {
 		return GetAuthorization401JSONResponse(notSignedIn), err
 	}
-	name, err := core.AuthorizingApp(ctx, s.DB, req.Params.ClientId, req.Params.RedirectUri)
+	a, err := core.AuthorizingApp(ctx, s.DB, req.Params.ClientId, req.Params.RedirectUri)
 	if p, ok := authorizeProblem(err); ok {
 		return GetAuthorization400JSONResponse{p}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return GetAuthorization200JSONResponse{AppName: name}, nil
+	return GetAuthorization200JSONResponse{AppName: a.Name, Official: a.Official, RegisteredAt: a.RegisteredAt, Households: a.Households}, nil
 }
 
 func (s *Server) Authorize(ctx context.Context, req AuthorizeRequestObject) (AuthorizeResponseObject, error) {

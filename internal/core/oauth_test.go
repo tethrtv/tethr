@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -79,7 +80,7 @@ func TestDeviceCode(t *testing.T) {
 	}
 
 	pending, err := FindDevice(ctx, db, " "+device.UserCode[:4]+"-"+device.UserCode[4:]+" ")
-	if err != nil || pending.AppName != "Zuno" {
+	if err != nil || pending.App.Name != "Zuno" || pending.App.RegisteredAt.IsZero() || pending.App.Households != 0 {
 		t.Fatalf("find = %+v, %v", pending, err)
 	}
 	other, _ := signedUpOther(t, db)
@@ -188,6 +189,10 @@ func TestAuthorizationCode(t *testing.T) {
 	if _, err := AuthorizingApp(ctx, db, app.ClientID, "https://evil.example"); !errors.Is(err, ErrBadRedirect) {
 		t.Errorf("unregistered redirect: %v", err)
 	}
+	connecting, err := AuthorizingApp(ctx, db, app.ClientID, "zuno://trakt/callback")
+	if err != nil || connecting.Name != "Zuno" || connecting.Official || connecting.RegisteredAt.IsZero() {
+		t.Errorf("authorising app = %+v, %v", connecting, err)
+	}
 
 	in := Authorization{ClientID: app.ClientID, RedirectURI: "zuno://trakt/callback", ProfileID: profiles[0].ID}
 	code, err := Authorize(ctx, db, accountID, in)
@@ -259,5 +264,73 @@ func TestDisconnectStopsTokens(t *testing.T) {
 	}
 	if _, err := RefreshTokens(ctx, db, app.ClientID, app.ClientSecret, tokens.Refresh); !errors.Is(err, ErrInvalidGrant) {
 		t.Errorf("refresh after disconnect: %v", err)
+	}
+}
+
+func TestAppHouseholds(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	app, err := CreateApp(ctx, db, "Busy Player", []string{"busy://cb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var appID int64
+	if err := db.QueryRow(ctx, "SELECT id FROM apps WHERE client_id = $1", app.ClientID).Scan(&appID); err != nil {
+		t.Fatal(err)
+	}
+	household := func(who string, refresh string) int64 {
+		var profileID int64
+		err := db.QueryRow(ctx, `WITH a AS (INSERT INTO accounts (email, name) VALUES ($1 || '@example.com', 'P') RETURNING id),
+			h AS (INSERT INTO households (owner_account_id) SELECT id FROM a RETURNING id)
+			INSERT INTO profiles (household_id, username, name, kind) SELECT id, $1, 'P', 'owner' FROM h RETURNING id`, who).Scan(&profileID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		grant(t, db, appID, profileID, refresh)
+		return profileID
+	}
+	households := func() int64 {
+		t.Helper()
+		got, err := AuthorizingApp(ctx, db, app.ClientID, "busy://cb")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Households
+	}
+
+	first := household("busy0", "90 days")
+	for i := 1; i < 4; i++ {
+		household(fmt.Sprintf("busy%d", i), "90 days")
+	}
+	if got := households(); got != 0 {
+		t.Errorf("4 households shows as %d", got)
+	}
+	household("expired", "-1 day")
+	if _, err := db.Exec(ctx, `INSERT INTO oauth_grants (app_id, profile_id, approved_via, revoked_at) VALUES ($1, $2, 'redirect', now())`, appID, first); err != nil {
+		t.Fatal(err)
+	}
+	var second int64
+	if err := db.QueryRow(ctx, `INSERT INTO profiles (household_id, username, name, kind) SELECT household_id, 'busy0b', 'Q', 'person' FROM profiles WHERE id = $1 RETURNING id`, first).Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	grant(t, db, appID, second, "90 days")
+	if got := households(); got != 0 {
+		t.Errorf("expired, revoked and same-household grants counted: %d", got)
+	}
+	for i := 4; i < 7; i++ {
+		household(fmt.Sprintf("busy%d", i), "90 days")
+	}
+	if got := households(); got != 7 {
+		t.Errorf("7 households shows as %d", got)
+	}
+}
+
+func grant(t *testing.T, db *pgxpool.Pool, appID, profileID int64, refresh string) {
+	t.Helper()
+	_, err := db.Exec(context.Background(), `WITH g AS (INSERT INTO oauth_grants (app_id, profile_id, approved_via) VALUES ($1, $2, 'redirect') RETURNING id)
+		INSERT INTO oauth_tokens (grant_id, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at)
+		SELECT id, decode(md5(random()::text), 'hex'), decode(md5(random()::text), 'hex'), now(), now() + $3::interval FROM g`, appID, profileID, refresh)
+	if err != nil {
+		t.Fatal(err)
 	}
 }

@@ -1402,6 +1402,15 @@ type AuthorizationRequest struct {
 // AuthorizingApp defines model for AuthorizingApp.
 type AuthorizingApp struct {
 	AppName string `json:"app_name"`
+
+	// Households How many households have it connected right now, or 0 when it's fewer than 5.
+	Households int64 `json:"households"`
+
+	// Official Made by Tethr.
+	Official bool `json:"official"`
+
+	// RegisteredAt When the app was registered.
+	RegisteredAt time.Time `json:"registered_at"`
 }
 
 // AutoList defines model for AutoList.
@@ -1522,8 +1531,14 @@ type Device struct {
 	AppName string `json:"app_name"`
 	Code    string `json:"code"`
 
+	// Households How many households have it connected right now, or 0 when it's fewer than 5.
+	Households int64 `json:"households"`
+
 	// Official Made by Tethr, like the plugins for media servers.
 	Official bool `json:"official"`
+
+	// RegisteredAt When the app was registered.
+	RegisteredAt time.Time `json:"registered_at"`
 }
 
 // DeviceSignIn defines model for DeviceSignIn.

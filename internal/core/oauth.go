@@ -183,19 +183,38 @@ func PollDeviceCode(ctx context.Context, db *pgxpool.Pool, clientID, secret, cod
 
 type PendingDevice struct {
 	UserCode string
-	AppName  string
-	Official bool
+	App      ConnectingApp
+}
+
+type ConnectingApp struct {
+	Name         string
+	Official     bool
+	RegisteredAt time.Time
+	Households   int64
+}
+
+func connectingApp(ctx context.Context, q *store.Queries, id int64, name string, official bool, registered time.Time) (ConnectingApp, error) {
+	n, err := q.AppHouseholds(ctx, id)
+	if err != nil {
+		return ConnectingApp{}, err
+	}
+	if n < 5 {
+		n = 0
+	}
+	return ConnectingApp{Name: name, Official: official, RegisteredAt: registered, Households: n}, nil
 }
 
 func FindDevice(ctx context.Context, db *pgxpool.Pool, userCode string) (PendingDevice, error) {
-	d, err := store.New(db).PendingDeviceCode(ctx, NormaliseUserCode(userCode))
+	q := store.New(db)
+	d, err := q.PendingDeviceCode(ctx, NormaliseUserCode(userCode))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PendingDevice{}, ErrUnknownDevice
 	}
 	if err != nil {
 		return PendingDevice{}, err
 	}
-	return PendingDevice{UserCode: d.UserCode, AppName: d.AppName, Official: d.Official}, nil
+	a, err := connectingApp(ctx, q, d.AppID, d.AppName, d.Official, d.AppCreatedAt)
+	return PendingDevice{UserCode: d.UserCode, App: a}, err
 }
 
 func ApproveDevice(ctx context.Context, db *pgxpool.Pool, accountID int64, userCode string, profileID int64) error {
@@ -237,15 +256,16 @@ type Authorization struct {
 	CodeChallengeMethod string
 }
 
-func AuthorizingApp(ctx context.Context, db *pgxpool.Pool, clientID, redirectURI string) (string, error) {
-	a, err := app(ctx, store.New(db), clientID, "")
+func AuthorizingApp(ctx context.Context, db *pgxpool.Pool, clientID, redirectURI string) (ConnectingApp, error) {
+	q := store.New(db)
+	a, err := app(ctx, q, clientID, "")
 	if err != nil {
-		return "", err
+		return ConnectingApp{}, err
 	}
 	if !registeredRedirect(a, redirectURI) {
-		return "", ErrBadRedirect
+		return ConnectingApp{}, ErrBadRedirect
 	}
-	return a.Name, nil
+	return connectingApp(ctx, q, a.ID, a.Name, a.Official, a.CreatedAt)
 }
 
 func registeredRedirect(a store.App, uri string) bool {

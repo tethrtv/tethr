@@ -170,6 +170,20 @@ func (q *Queries) AppByClientID(ctx context.Context, clientID string) (App, erro
 	return i, err
 }
 
+const appHouseholds = `-- name: AppHouseholds :one
+SELECT count(DISTINCT p.household_id) FROM oauth_grants g
+JOIN profiles p ON p.id = g.profile_id
+WHERE g.app_id = $1 AND g.revoked_at IS NULL
+  AND EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id = g.id AND t.revoked_at IS NULL AND t.refresh_expires_at > now())
+`
+
+func (q *Queries) AppHouseholds(ctx context.Context, appID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, appHouseholds, appID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countAccountApps = `-- name: CountAccountApps :one
 SELECT count(*) FROM apps WHERE owner_account_id = $1 AND revoked_at IS NULL
 `
@@ -448,7 +462,7 @@ func (q *Queries) HouseholdGrants(ctx context.Context, ownerAccountID int64) ([]
 }
 
 const pendingDeviceCode = `-- name: PendingDeviceCode :one
-SELECT d.id, d.app_id, d.device_code_hash, d.user_code, d.status, d.profile_id, d.expires_at, d.interval_seconds, d.last_polled_at, d.created_at, a.name AS app_name, a.official
+SELECT d.id, d.app_id, d.device_code_hash, d.user_code, d.status, d.profile_id, d.expires_at, d.interval_seconds, d.last_polled_at, d.created_at, a.name AS app_name, a.official, a.created_at AS app_created_at
 FROM device_codes d
 JOIN apps a ON a.id = d.app_id
 WHERE d.user_code = $1 AND d.status = 'pending' AND d.expires_at > now() AND a.suspended_at IS NULL
@@ -468,6 +482,7 @@ type PendingDeviceCodeRow struct {
 	CreatedAt       time.Time
 	AppName         string
 	Official        bool
+	AppCreatedAt    time.Time
 }
 
 func (q *Queries) PendingDeviceCode(ctx context.Context, userCode string) (PendingDeviceCodeRow, error) {
@@ -486,6 +501,7 @@ func (q *Queries) PendingDeviceCode(ctx context.Context, userCode string) (Pendi
 		&i.CreatedAt,
 		&i.AppName,
 		&i.Official,
+		&i.AppCreatedAt,
 	)
 	return i, err
 }
