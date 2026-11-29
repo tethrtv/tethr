@@ -11,7 +11,7 @@ import (
 )
 
 const accountApps = `-- name: AccountApps :many
-SELECT a.id, a.owner_account_id, a.client_id, a.client_secret_hash, a.name, a.redirect_uris, a.created_at, a.revoked_at, a.built_in, a.official,
+SELECT a.id, a.owner_account_id, a.client_id, a.client_secret_hash, a.name, a.redirect_uris, a.created_at, a.revoked_at, a.built_in, a.official, a.suspended_at, a.suspended_reason,
     (SELECT count(*) FROM oauth_grants g WHERE g.app_id = a.id AND g.revoked_at IS NULL) AS connections
 FROM apps a
 WHERE a.owner_account_id = $1 AND a.revoked_at IS NULL
@@ -29,6 +29,8 @@ type AccountAppsRow struct {
 	RevokedAt        *time.Time
 	BuiltIn          bool
 	Official         bool
+	SuspendedAt      *time.Time
+	SuspendedReason  *string
 	Connections      int64
 }
 
@@ -52,6 +54,57 @@ func (q *Queries) AccountApps(ctx context.Context, ownerAccountID *int64) ([]Acc
 			&i.RevokedAt,
 			&i.BuiltIn,
 			&i.Official,
+			&i.SuspendedAt,
+			&i.SuspendedReason,
+			&i.Connections,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const allApps = `-- name: AllApps :many
+SELECT a.client_id, a.name, a.official, a.created_at, a.suspended_at, a.suspended_reason, o.email AS owner_email,
+    (SELECT count(*) FROM oauth_grants g WHERE g.app_id = a.id AND g.revoked_at IS NULL) AS connections
+FROM apps a
+LEFT JOIN accounts o ON o.id = a.owner_account_id
+WHERE a.revoked_at IS NULL AND NOT a.built_in
+ORDER BY a.created_at
+`
+
+type AllAppsRow struct {
+	ClientID        string
+	Name            string
+	Official        bool
+	CreatedAt       time.Time
+	SuspendedAt     *time.Time
+	SuspendedReason *string
+	OwnerEmail      *string
+	Connections     int64
+}
+
+func (q *Queries) AllApps(ctx context.Context) ([]AllAppsRow, error) {
+	rows, err := q.db.Query(ctx, allApps)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AllAppsRow
+	for rows.Next() {
+		var i AllAppsRow
+		if err := rows.Scan(
+			&i.ClientID,
+			&i.Name,
+			&i.Official,
+			&i.CreatedAt,
+			&i.SuspendedAt,
+			&i.SuspendedReason,
+			&i.OwnerEmail,
 			&i.Connections,
 		); err != nil {
 			return nil, err
@@ -65,7 +118,7 @@ func (q *Queries) AccountApps(ctx context.Context, ownerAccountID *int64) ([]Acc
 }
 
 const appByClientID = `-- name: AppByClientID :one
-SELECT id, owner_account_id, client_id, client_secret_hash, name, redirect_uris, created_at, revoked_at, built_in, official FROM apps WHERE client_id = $1 AND revoked_at IS NULL AND NOT built_in
+SELECT id, owner_account_id, client_id, client_secret_hash, name, redirect_uris, created_at, revoked_at, built_in, official, suspended_at, suspended_reason FROM apps WHERE client_id = $1 AND revoked_at IS NULL AND NOT built_in
 `
 
 func (q *Queries) AppByClientID(ctx context.Context, clientID string) (App, error) {
@@ -82,6 +135,8 @@ func (q *Queries) AppByClientID(ctx context.Context, clientID string) (App, erro
 		&i.RevokedAt,
 		&i.BuiltIn,
 		&i.Official,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }
@@ -100,7 +155,7 @@ func (q *Queries) CountAccountApps(ctx context.Context, ownerAccountID *int64) (
 const createApp = `-- name: CreateApp :one
 INSERT INTO apps (owner_account_id, client_id, client_secret_hash, name, redirect_uris)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, owner_account_id, client_id, client_secret_hash, name, redirect_uris, created_at, revoked_at, built_in, official
+RETURNING id, owner_account_id, client_id, client_secret_hash, name, redirect_uris, created_at, revoked_at, built_in, official, suspended_at, suspended_reason
 `
 
 type CreateAppParams struct {
@@ -131,6 +186,8 @@ func (q *Queries) CreateApp(ctx context.Context, arg CreateAppParams) (App, erro
 		&i.RevokedAt,
 		&i.BuiltIn,
 		&i.Official,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }
@@ -364,7 +421,7 @@ const pendingDeviceCode = `-- name: PendingDeviceCode :one
 SELECT d.id, d.app_id, d.device_code_hash, d.user_code, d.status, d.profile_id, d.expires_at, d.interval_seconds, d.last_polled_at, d.created_at, a.name AS app_name, a.official
 FROM device_codes d
 JOIN apps a ON a.id = d.app_id
-WHERE d.user_code = $1 AND d.status = 'pending' AND d.expires_at > now()
+WHERE d.user_code = $1 AND d.status = 'pending' AND d.expires_at > now() AND a.suspended_at IS NULL
 FOR UPDATE OF d
 `
 
@@ -431,6 +488,27 @@ func (q *Queries) RenameGrant(ctx context.Context, arg RenameGrantParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const restoreApp = `-- name: RestoreApp :one
+WITH changed AS (
+    UPDATE apps SET suspended_at = NULL, suspended_reason = NULL
+    WHERE client_id = $1 AND revoked_at IS NULL AND suspended_at IS NOT NULL
+    RETURNING name, owner_account_id
+)
+SELECT changed.name, o.email AS owner_email FROM changed LEFT JOIN accounts o ON o.id = changed.owner_account_id
+`
+
+type RestoreAppRow struct {
+	Name       string
+	OwnerEmail *string
+}
+
+func (q *Queries) RestoreApp(ctx context.Context, clientID string) (RestoreAppRow, error) {
+	row := q.db.QueryRow(ctx, restoreApp, clientID)
+	var i RestoreAppRow
+	err := row.Scan(&i.Name, &i.OwnerEmail)
+	return i, err
 }
 
 const revokeApp = `-- name: RevokeApp :execrows
@@ -542,6 +620,32 @@ func (q *Queries) SetDeviceCodeStatus(ctx context.Context, arg SetDeviceCodeStat
 	return err
 }
 
+const suspendApp = `-- name: SuspendApp :one
+WITH changed AS (
+    UPDATE apps SET suspended_at = now(), suspended_reason = $2
+    WHERE client_id = $1 AND revoked_at IS NULL AND NOT built_in AND suspended_at IS NULL
+    RETURNING name, owner_account_id
+)
+SELECT changed.name, o.email AS owner_email FROM changed LEFT JOIN accounts o ON o.id = changed.owner_account_id
+`
+
+type SuspendAppParams struct {
+	ClientID        string
+	SuspendedReason *string
+}
+
+type SuspendAppRow struct {
+	Name       string
+	OwnerEmail *string
+}
+
+func (q *Queries) SuspendApp(ctx context.Context, arg SuspendAppParams) (SuspendAppRow, error) {
+	row := q.db.QueryRow(ctx, suspendApp, arg.ClientID, arg.SuspendedReason)
+	var i SuspendAppRow
+	err := row.Scan(&i.Name, &i.OwnerEmail)
+	return i, err
+}
+
 const takeOAuthCode = `-- name: TakeOAuthCode :one
 UPDATE oauth_codes SET used_at = now()
 WHERE code_hash = $1 AND app_id = $2 AND used_at IS NULL AND expires_at > now()
@@ -579,7 +683,7 @@ JOIN profiles p ON p.id = g.profile_id
 JOIN households h ON h.id = p.household_id
 WHERE t.access_token_hash = $1
   AND t.revoked_at IS NULL AND t.access_expires_at > now()
-  AND g.revoked_at IS NULL AND a.revoked_at IS NULL
+  AND g.revoked_at IS NULL AND a.revoked_at IS NULL AND a.suspended_at IS NULL
 `
 
 type TokenByAccessRow struct {
@@ -647,7 +751,7 @@ func (q *Queries) TouchGrant(ctx context.Context, id int64) error {
 const updateApp = `-- name: UpdateApp :one
 UPDATE apps SET name = coalesce($3, name), redirect_uris = coalesce($4::text[], redirect_uris)
 WHERE id = $1 AND owner_account_id = $2 AND revoked_at IS NULL
-RETURNING id, owner_account_id, client_id, client_secret_hash, name, redirect_uris, created_at, revoked_at, built_in, official
+RETURNING id, owner_account_id, client_id, client_secret_hash, name, redirect_uris, created_at, revoked_at, built_in, official, suspended_at, suspended_reason
 `
 
 type UpdateAppParams struct {
@@ -676,6 +780,8 @@ func (q *Queries) UpdateApp(ctx context.Context, arg UpdateAppParams) (App, erro
 		&i.RevokedAt,
 		&i.BuiltIn,
 		&i.Official,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }

@@ -39,7 +39,7 @@ SELECT * FROM device_codes WHERE device_code_hash = $1 FOR UPDATE;
 SELECT d.*, a.name AS app_name, a.official
 FROM device_codes d
 JOIN apps a ON a.id = d.app_id
-WHERE d.user_code = $1 AND d.status = 'pending' AND d.expires_at > now()
+WHERE d.user_code = $1 AND d.status = 'pending' AND d.expires_at > now() AND a.suspended_at IS NULL
 FOR UPDATE OF d;
 
 -- name: PollDeviceCode :exec
@@ -67,7 +67,7 @@ JOIN profiles p ON p.id = g.profile_id
 JOIN households h ON h.id = p.household_id
 WHERE t.access_token_hash = $1
   AND t.revoked_at IS NULL AND t.access_expires_at > now()
-  AND g.revoked_at IS NULL AND a.revoked_at IS NULL;
+  AND g.revoked_at IS NULL AND a.revoked_at IS NULL AND a.suspended_at IS NULL;
 
 -- name: TokenByRefresh :one
 SELECT t.*
@@ -124,3 +124,27 @@ UPDATE oauth_grants g SET label = $3
 FROM profiles p, households h
 WHERE g.id = $1 AND p.id = g.profile_id AND h.id = p.household_id
   AND h.owner_account_id = $2 AND g.revoked_at IS NULL;
+
+-- name: AllApps :many
+SELECT a.client_id, a.name, a.official, a.created_at, a.suspended_at, a.suspended_reason, o.email AS owner_email,
+    (SELECT count(*) FROM oauth_grants g WHERE g.app_id = a.id AND g.revoked_at IS NULL) AS connections
+FROM apps a
+LEFT JOIN accounts o ON o.id = a.owner_account_id
+WHERE a.revoked_at IS NULL AND NOT a.built_in
+ORDER BY a.created_at;
+
+-- name: SuspendApp :one
+WITH changed AS (
+    UPDATE apps SET suspended_at = now(), suspended_reason = $2
+    WHERE client_id = $1 AND revoked_at IS NULL AND NOT built_in AND suspended_at IS NULL
+    RETURNING name, owner_account_id
+)
+SELECT changed.name, o.email AS owner_email FROM changed LEFT JOIN accounts o ON o.id = changed.owner_account_id;
+
+-- name: RestoreApp :one
+WITH changed AS (
+    UPDATE apps SET suspended_at = NULL, suspended_reason = NULL
+    WHERE client_id = $1 AND revoked_at IS NULL AND suspended_at IS NOT NULL
+    RETURNING name, owner_account_id
+)
+SELECT changed.name, o.email AS owner_email FROM changed LEFT JOIN accounts o ON o.id = changed.owner_account_id;

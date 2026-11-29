@@ -2382,6 +2382,13 @@ export interface components {
             connections: number;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description When Tethr suspended the app. Missing unless it's suspended. Until the suspension is lifted, the app can't sign anyone in, refresh tokens or call the API, though it can still revoke its own tokens.
+             */
+            suspended_at?: string;
+            /** @description Why Tethr suspended it. Only set while it's suspended. */
+            suspended_reason?: string;
         };
         NewApp: {
             /** @description Shown to people when they connect it. Up to 60 characters. */

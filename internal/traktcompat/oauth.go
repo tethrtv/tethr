@@ -73,6 +73,10 @@ func (s *Server) deviceCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := core.StartDeviceCode(r.Context(), s.DB, in.ClientID)
+	if errors.Is(err, core.ErrAppSuspended) {
+		writeError(w, http.StatusForbidden, "app_suspended", "Tethr has suspended this app.")
+		return
+	}
 	if errors.Is(err, core.ErrUnknownApp) {
 		writeError(w, http.StatusForbidden, "invalid_client", "Tethr doesn't know that client ID.")
 		return
@@ -109,6 +113,8 @@ func (s *Server) deviceToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusGone, "expired_token", "That device code has expired. Ask for a new one.")
 	case errors.Is(err, core.ErrDeviceDenied):
 		writeError(w, http.StatusTeapot, "access_denied", "The code was denied.")
+	case errors.Is(err, core.ErrAppSuspended):
+		writeError(w, http.StatusForbidden, "app_suspended", "Tethr has suspended this app.")
 	case errors.Is(err, core.ErrUnknownApp), errors.Is(err, core.ErrBadSecret):
 		writeError(w, http.StatusUnauthorized, "invalid_client", "Tethr doesn't know that client.")
 	case err != nil:
@@ -135,6 +141,8 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case errors.Is(err, core.ErrAppSuspended):
+		writeError(w, http.StatusForbidden, "app_suspended", "Tethr has suspended this app.")
 	case errors.Is(err, core.ErrUnknownApp), errors.Is(err, core.ErrBadSecret):
 		writeError(w, http.StatusUnauthorized, "invalid_client", "Tethr doesn't know that client, or the secret is wrong.")
 	case errors.Is(err, core.ErrInvalidGrant):

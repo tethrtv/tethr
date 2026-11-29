@@ -4129,6 +4129,13 @@ components:
         created_at:
           type: string
           format: date-time
+        suspended_at:
+          type: string
+          format: date-time
+          description: When Tethr suspended the app. Missing unless it's suspended. Until the suspension is lifted, the app can't sign anyone in, refresh tokens or call the API, though it can still revoke its own tokens.
+        suspended_reason:
+          type: string
+          description: Why Tethr suspended it. Only set while it's suspended.
     NewApp:
       type: object
       required: [name]

@@ -48,6 +48,8 @@ func main() {
 			run = invite
 		case "app":
 			run = app
+		case "apps":
+			run = apps
 		case "report":
 			run = report
 		case "review":
@@ -248,6 +250,76 @@ func app(*slog.Logger) error {
 		return err
 	}
 	fmt.Printf("client id:     %s\nclient secret: %s\n", a.ClientID, a.ClientSecret)
+	return nil
+}
+
+func apps(*slog.Logger) error {
+	usage := errors.New("usage: tethr apps [suspend <client-id> <reason> | restore <client-id>]")
+	ctx := context.Background()
+	db, err := connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	args := os.Args[2:]
+	switch {
+	case len(args) == 0:
+		all, err := core.AllApps(ctx, db)
+		if err != nil {
+			return err
+		}
+		if len(all) == 0 {
+			fmt.Println("No apps registered.")
+		}
+		for _, a := range all {
+			owner := "made on the server"
+			if a.OwnerEmail != nil {
+				owner = "by " + *a.OwnerEmail
+			}
+			n := int(a.Connections)
+			fmt.Printf("%s  %q %s, %d %s, since %s\n", a.ClientID, a.Name, owner, n, plural(n, "connection", "connections"), a.CreatedAt.Format("2 Jan 2006"))
+			if a.SuspendedAt != nil {
+				fmt.Printf("    suspended on %s: %s\n", a.SuspendedAt.Format("2 Jan 2006"), *a.SuspendedReason)
+			}
+		}
+	case len(args) > 2 && args[0] == "suspend":
+		reason := strings.Join(args[2:], " ")
+		a, err := core.SuspendApp(ctx, db, args[1], reason)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Suspended %s. It can't sign anyone in or use its tokens until it's restored.\n", a.Name)
+		return emailAppOwner(ctx, a, func(to string) (mail.Message, error) {
+			return api.SuspendedAppEmail(envOr("APP_URL", "http://localhost:5173"), to, a.Name, reason)
+		})
+	case len(args) == 2 && args[0] == "restore":
+		a, err := core.RestoreApp(ctx, db, args[1])
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Restored %s.\n", a.Name)
+		return emailAppOwner(ctx, a, func(to string) (mail.Message, error) {
+			return api.RestoredAppEmail(envOr("APP_URL", "http://localhost:5173"), to, a.Name)
+		})
+	default:
+		return usage
+	}
+	return nil
+}
+
+func emailAppOwner(ctx context.Context, a core.ChangedApp, build func(to string) (mail.Message, error)) error {
+	if a.Email == nil {
+		fmt.Println("It was made on the server, so there's nobody to email.")
+		return nil
+	}
+	m, err := build(*a.Email)
+	if err != nil {
+		return fmt.Errorf("couldn't write the email to %s, so tell them yourself: %w", *a.Email, err)
+	}
+	if err := mailer().Send(ctx, m); err != nil {
+		return fmt.Errorf("couldn't email %s, so tell them yourself: %w", *a.Email, err)
+	}
+	fmt.Printf("Emailed %s.\n", *a.Email)
 	return nil
 }
 

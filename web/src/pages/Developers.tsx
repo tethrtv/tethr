@@ -190,6 +190,12 @@ function AppRow({ app: a, onSecret }: { app: DeveloperApp; onSecret: (secret: st
           Registered {registered(a.created_at)}, {a.connections === 1 ? '1 person' : `${a.connections} people`}{' '}
           connected
         </span>
+        {a.suspended_at && (
+          <span className={home.error}>
+            Suspended by Tethr on {registered(a.suspended_at)}: {a.suspended_reason}
+            {/[.!?]$/.test(a.suspended_reason ?? '') ? '' : '.'} People can’t connect it or use it until that’s lifted.
+          </span>
+        )}
       </div>
       <button
         type="button"
