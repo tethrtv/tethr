@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -38,17 +39,17 @@ func TestRegisterApps(t *testing.T) {
 	accountID, _ := signedUpAccount(t, db)
 	other, _ := signedUpOther(t, db)
 
-	app, row, err := RegisterApp(ctx, db, accountID, "  My Player ", []string{"myplayer://tethr/callback", ""})
+	app, row, err := RegisterApp(ctx, db, accountID, "  My Player ", []string{"myplayer://tethr/callback", ""}, DeveloperTermsVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if row.Name != "My Player" || len(row.RedirectUris) != 1 || !strings.HasPrefix(app.ClientID, "tz_") {
 		t.Errorf("registered = %+v", row)
 	}
-	if _, _, err := RegisterApp(ctx, db, accountID, "", nil); !errors.Is(err, ErrAppName) {
+	if _, _, err := RegisterApp(ctx, db, accountID, "", nil, DeveloperTermsVersion); !errors.Is(err, ErrAppName) {
 		t.Errorf("no name: %v", err)
 	}
-	if _, _, err := RegisterApp(ctx, db, accountID, "Bad", []string{"http://evil.example"}); !errors.Is(err, ErrRedirectURI) {
+	if _, _, err := RegisterApp(ctx, db, accountID, "Bad", []string{"http://evil.example"}, DeveloperTermsVersion); !errors.Is(err, ErrRedirectURI) {
 		t.Errorf("plain http: %v", err)
 	}
 
@@ -101,11 +102,11 @@ func TestRegisterApps(t *testing.T) {
 	}
 
 	for i := range 10 {
-		if _, _, err := RegisterApp(ctx, db, accountID, fmt.Sprintf("App %d", i), nil); err != nil {
+		if _, _, err := RegisterApp(ctx, db, accountID, fmt.Sprintf("App %d", i), nil, DeveloperTermsVersion); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, _, err := RegisterApp(ctx, db, accountID, "One more", nil); !errors.Is(err, ErrTooManyApps) {
+	if _, _, err := RegisterApp(ctx, db, accountID, "One more", nil, DeveloperTermsVersion); !errors.Is(err, ErrTooManyApps) {
 		t.Errorf("eleventh app: %v", err)
 	}
 }
@@ -116,11 +117,11 @@ func TestReservedAppNames(t *testing.T) {
 	accountID, _ := signedUpAccount(t, db)
 
 	for _, name := range []string{"Tethr", "tethr for Plex", "Zuno", "ZUNO Player", "My Zuno"} {
-		if _, _, err := RegisterApp(ctx, db, accountID, name, nil); !errors.Is(err, ErrAppNameKept) {
+		if _, _, err := RegisterApp(ctx, db, accountID, name, nil, DeveloperTermsVersion); !errors.Is(err, ErrAppNameKept) {
 			t.Errorf("%q: %v", name, err)
 		}
 	}
-	_, row, err := RegisterApp(ctx, db, accountID, "Tether Box", nil)
+	_, row, err := RegisterApp(ctx, db, accountID, "Tether Box", nil, DeveloperTermsVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +236,7 @@ func TestSuspendOwnedApp(t *testing.T) {
 	db := dbtest.New(t)
 	ctx := context.Background()
 	accountID, _ := signedUpAccount(t, db)
-	app, _, err := RegisterApp(ctx, db, accountID, "Test Player", nil)
+	app, _, err := RegisterApp(ctx, db, accountID, "Test Player", nil, DeveloperTermsVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,5 +247,59 @@ func TestSuspendOwnedApp(t *testing.T) {
 	restored, err := RestoreApp(ctx, db, app.ClientID)
 	if err != nil || restored.Name != suspended.Name || restored.Email == nil || *restored.Email != *suspended.Email {
 		t.Errorf("restored = %+v, %v", restored, err)
+	}
+}
+
+func TestDeveloperTerms(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	accountID, _ := signedUpAccount(t, db)
+	if _, _, err := RegisterApp(ctx, db, accountID, "Old Terms", nil, "2026-11-10"); !errors.Is(err, ErrTermsChanged) {
+		t.Errorf("registering on old terms: %v", err)
+	}
+	if _, _, err := RegisterApp(ctx, db, accountID, "No Terms", nil, ""); !errors.Is(err, ErrNoTerms) {
+		t.Errorf("registering without terms: %v", err)
+	}
+	_, row, err := RegisterApp(ctx, db, accountID, "Test Player", nil, DeveloperTermsVersion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apps, err := ListApps(ctx, db, accountID)
+	if err != nil || len(apps) != 1 || apps[0].TermsVersion == nil || *apps[0].TermsVersion != DeveloperTermsVersion {
+		t.Fatalf("apps after registering = %+v, %v", apps, err)
+	}
+
+	if _, err := db.Exec(ctx, "UPDATE apps SET terms_version = '2026-11-10' WHERE id = $1", row.ID); err != nil {
+		t.Fatal(err)
+	}
+	if apps, _ := ListApps(ctx, db, accountID); *apps[0].TermsVersion != "2026-11-10" {
+		t.Fatalf("version after the terms change = %v", *apps[0].TermsVersion)
+	}
+	if err := AcceptDeveloperTerms(ctx, db, accountID, row.ID, "2026-11-10"); !errors.Is(err, ErrTermsChanged) {
+		t.Errorf("accepting old terms: %v", err)
+	}
+	other, _ := signedUpOther(t, db)
+	if err := AcceptDeveloperTerms(ctx, db, other, row.ID, DeveloperTermsVersion); !errors.Is(err, ErrNotFound) {
+		t.Errorf("accepting for someone else's app: %v", err)
+	}
+	if err := AcceptDeveloperTerms(ctx, db, accountID, row.ID, DeveloperTermsVersion); err != nil {
+		t.Fatal(err)
+	}
+	if apps, _ := ListApps(ctx, db, accountID); *apps[0].TermsVersion != DeveloperTermsVersion {
+		t.Errorf("version after accepting = %v", *apps[0].TermsVersion)
+	}
+	var n int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM app_terms_acceptances WHERE app_id = $1", row.ID).Scan(&n); err != nil || n != 2 {
+		t.Errorf("acceptances kept = %d, %v", n, err)
+	}
+}
+
+func TestWebsiteTermsVersion(t *testing.T) {
+	src, err := os.ReadFile("../../web/src/developerTerms.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "developerTermsVersion = '" + DeveloperTermsVersion + "'"; !strings.Contains(string(src), want) {
+		t.Errorf("web/src/developerTerms.ts should have %s", want)
 	}
 }

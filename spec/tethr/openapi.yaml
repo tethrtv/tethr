@@ -2768,6 +2768,32 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /v1/apps/{id}/terms:
+    post:
+      operationId: acceptDeveloperTerms
+      summary: Accept the latest developer terms for an app
+      description: Send the version of the terms you agreed to. If they've changed since, you get a 409 and should read them again.
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TermsAcceptance'
+      responses:
+        '204':
+          description: Accepted
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
   /oauth/device/code:
     post:
       tags: [oauth]
@@ -4109,7 +4135,7 @@ components:
           nullable: true
     DeveloperApp:
       type: object
-      required: [id, name, client_id, redirect_uris, connections, created_at]
+      required: [id, name, client_id, redirect_uris, connections, created_at, terms_up_to_date]
       properties:
         id:
           type: integer
@@ -4136,13 +4162,29 @@ components:
         suspended_reason:
           type: string
           description: Why Tethr suspended it. Only set while it's suspended.
+        terms_version:
+          type: string
+          description: The version of the developer terms last accepted for this app. Missing if none has been recorded.
+        terms_up_to_date:
+          type: boolean
+          description: Whether `terms_version` is the latest version of the developer terms. False if none has been recorded.
+    TermsAcceptance:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: string
+          description: The version of the developer terms you agreed to, like `2026-11-29`.
     NewApp:
       type: object
-      required: [name]
+      required: [name, terms_version]
       properties:
         name:
           type: string
           description: Shown to people when they connect it. Up to 60 characters.
+        terms_version:
+          type: string
+          description: The version of the developer terms you agreed to. A version is the date the terms last changed, like `2026-11-29`.
         redirect_uris:
           type: array
           description: Where browser sign-in returns to. https, a custom scheme like `myplayer://callback`, or http on localhost.

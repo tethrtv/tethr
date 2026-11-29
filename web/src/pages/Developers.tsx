@@ -7,6 +7,7 @@ import { Button } from '../components/Button'
 import { Field } from '../components/Field'
 import { Plain } from '../components/Plain'
 import { Slip, SlipBody, SlipFoot } from '../components/Slip'
+import { developerTermsDate, developerTermsVersion } from '../developerTerms'
 import { useSignedIn } from './connect'
 import styles from './Developers.module.css'
 import home from './Home.module.css'
@@ -112,7 +113,7 @@ function Register({ onRegistered }: { onRegistered: (name: string, secret: strin
   const register = useMutation({
     mutationFn: async () => {
       const { data, error } = await api.POST('/v1/apps', {
-        body: { name, redirect_uris: tvOnly ? [] : splitURIs(redirects) },
+        body: { name, redirect_uris: tvOnly ? [] : splitURIs(redirects), terms_version: developerTermsVersion },
       })
       if (error) throw error
       return data
@@ -181,6 +182,16 @@ function AppRow({ app: a, onSecret }: { app: DeveloperApp; onSecret: (secret: st
   const refresh = () => queries.invalidateQueries({ queryKey: ['apps'] })
   const close = () => setSlip(null)
   const titles = { edit: `Change ${a.name}`, secret: 'Make a new secret?', revoke: `Revoke ${a.name}?` }
+  const accept = useMutation({
+    mutationFn: async () => {
+      const { error } = await api.POST('/v1/apps/{id}/terms', {
+        params: { path: { id: a.id } },
+        body: { version: developerTermsVersion },
+      })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
 
   return (
     <li className={styles.app}>
@@ -190,6 +201,15 @@ function AppRow({ app: a, onSecret }: { app: DeveloperApp; onSecret: (secret: st
           Registered {registered(a.created_at)}, {a.connections === 1 ? '1 person' : `${a.connections} people`}{' '}
           connected
         </span>
+        {!a.terms_up_to_date && (
+          <span className={home.note}>
+            The <Link to="/developer-terms">developer terms</Link> changed on {developerTermsDate}.{' '}
+            <Button variant="text" onClick={() => accept.mutate()} disabled={accept.isPending}>
+              Accept them for this app
+            </Button>
+            {accept.isError && <span className={home.error}>{problemMessage(accept.error)}</span>}
+          </span>
+        )}
         {a.suspended_at && (
           <span className={home.error}>
             Suspended by Tethr on {registered(a.suspended_at)}: {a.suspended_reason}

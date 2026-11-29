@@ -10,6 +10,15 @@ FROM apps a
 WHERE a.owner_account_id = $1 AND a.revoked_at IS NULL
 ORDER BY a.created_at DESC;
 
+-- name: AcceptAppTerms :execrows
+WITH accepted AS (
+    UPDATE apps a SET terms_version = sqlc.arg(version)::text
+    WHERE a.id = sqlc.arg(app_id) AND a.owner_account_id = sqlc.arg(account_id) AND a.revoked_at IS NULL
+    RETURNING a.id AS app_id, a.owner_account_id, a.terms_version
+)
+INSERT INTO app_terms_acceptances (app_id, account_id, version)
+SELECT accepted.app_id, accepted.owner_account_id, accepted.terms_version FROM accepted;
+
 -- name: CountAccountApps :one
 SELECT count(*) FROM apps WHERE owner_account_id = $1 AND revoked_at IS NULL;
 
@@ -127,7 +136,7 @@ WHERE g.id = $1 AND p.id = g.profile_id AND h.id = p.household_id
 
 -- name: AllApps :many
 SELECT a.client_id, a.name, a.official, a.created_at, a.suspended_at, a.suspended_reason, o.email AS owner_email,
-    (SELECT count(*) FROM oauth_grants g WHERE g.app_id = a.id AND g.revoked_at IS NULL) AS connections
+    (SELECT count(*) FROM oauth_grants g WHERE g.app_id = a.id AND g.revoked_at IS NULL) AS connections, a.terms_version
 FROM apps a
 LEFT JOIN accounts o ON o.id = a.owner_account_id
 WHERE a.revoked_at IS NULL AND NOT a.built_in

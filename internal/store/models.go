@@ -43,6 +43,15 @@ type App struct {
 	Official         bool
 	SuspendedAt      *time.Time
 	SuspendedReason  *string
+	TermsVersion     *string
+}
+
+type AppTermsAcceptance struct {
+	ID         int64
+	AppID      int64
+	AccountID  *int64
+	Version    string
+	AcceptedAt time.Time
 }
 
 type AuditLog struct {

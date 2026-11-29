@@ -277,7 +277,11 @@ func apps(*slog.Logger) error {
 				owner = "by " + *a.OwnerEmail
 			}
 			n := int(a.Connections)
-			fmt.Printf("%s  %q %s, %d %s, since %s\n", a.ClientID, a.Name, owner, n, plural(n, "connection", "connections"), a.CreatedAt.Format("2 Jan 2006"))
+			terms := "no terms recorded"
+			if a.TermsVersion != nil {
+				terms = "terms of " + *a.TermsVersion
+			}
+			fmt.Printf("%s  %q %s, %d %s, since %s, %s\n", a.ClientID, a.Name, owner, n, plural(n, "connection", "connections"), a.CreatedAt.Format("2 Jan 2006"), terms)
 			if a.SuspendedAt != nil {
 				fmt.Printf("    suspended on %s: %s\n", a.SuspendedAt.Format("2 Jan 2006"), *a.SuspendedReason)
 			}
