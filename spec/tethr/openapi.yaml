@@ -3218,7 +3218,7 @@ components:
           description: A name for a new passkey, such as "iCloud Keychain".
     Device:
       type: object
-      required: [code, app_name, official]
+      required: [code, app_name, official, registered_at, households]
       properties:
         code:
           type: string
@@ -3227,6 +3227,14 @@ components:
         official:
           type: boolean
           description: Made by Tethr, like the plugins for media servers.
+        registered_at:
+          type: string
+          format: date-time
+          description: When the app was registered.
+        households:
+          type: integer
+          format: int64
+          description: How many households have it connected right now, or 0 when it's fewer than 5.
     ProfileChoice:
       type: object
       required: [profile_id]
@@ -3236,10 +3244,21 @@ components:
           format: int64
     AuthorizingApp:
       type: object
-      required: [app_name]
+      required: [app_name, official, registered_at, households]
       properties:
         app_name:
           type: string
+        official:
+          type: boolean
+          description: Made by Tethr.
+        registered_at:
+          type: string
+          format: date-time
+          description: When the app was registered.
+        households:
+          type: integer
+          format: int64
+          description: How many households have it connected right now, or 0 when it's fewer than 5.
     AuthorizationRequest:
       type: object
       required: [client_id, redirect_uri, profile_id]

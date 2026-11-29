@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api, problemMessage } from '../api/client'
+import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import { CodeInput } from '../components/CodeInput'
 import { Made } from '../components/Mark'
@@ -14,7 +15,7 @@ const LENGTH = 8
 
 type Step =
   | { kind: 'code' }
-  | { kind: 'approve'; app: string; official: boolean }
+  | { kind: 'approve'; device: components['schemas']['Device'] }
   | { kind: 'done'; app: string }
   | { kind: 'declined' }
 
@@ -30,7 +31,7 @@ export function Activate() {
       if (error) throw error
       return data
     },
-    onSuccess: (device) => setStep({ kind: 'approve', app: device.app_name, official: device.official }),
+    onSuccess: (device) => setStep({ kind: 'approve', device }),
   })
 
   const [fromLink, setFromLink] = useState(prefill?.length === LENGTH)
@@ -101,10 +102,9 @@ export function Activate() {
           {step.kind === 'approve' && (
             <Approve
               code={code}
-              app={step.app}
-              official={step.official}
+              device={step.device}
               me={me}
-              onDone={() => setStep({ kind: 'done', app: step.app })}
+              onDone={() => setStep({ kind: 'done', app: step.device.app_name })}
               onDeclined={() => setStep({ kind: 'declined' })}
             />
           )}
@@ -148,19 +148,18 @@ export function Activate() {
 
 function Approve({
   code,
-  app,
-  official,
+  device,
   me,
   onDone,
   onDeclined,
 }: {
   code: string
-  app: string
-  official: boolean
+  device: components['schemas']['Device']
   me: NonNullable<ReturnType<typeof useSignedIn>>
   onDone: () => void
   onDeclined: () => void
 }) {
+  const app = device.app_name
   const [profile, setProfile] = useState(me.profiles[0]?.id ?? 0)
   const approve = useMutation({
     mutationFn: async () => {
@@ -185,13 +184,13 @@ function Approve({
         Code {code.slice(0, 4)}-{code.slice(4)}
       </p>
       <h1 className={auth.title}>{app} wants to connect</h1>
-      {official && (
+      {device.official && (
         <p className={styles.official}>
           <Made />
         </p>
       )}
-      <Permissions />
-      <ProfilePicker legend="Log plays from it to" profiles={me.profiles} value={profile} onChange={setProfile} />
+      <Permissions app={device} />
+      <ProfilePicker legend="Profile to connect" profiles={me.profiles} value={profile} onChange={setProfile} />
       <div className={auth.actions}>
         <Button variant="primary" aria-busy={approve.isPending} onClick={() => approve.mutate()}>
           Connect {app}
@@ -205,16 +204,33 @@ function Approve({
   )
 }
 
-export function Permissions() {
+type Standing = { official: boolean; registered_at: string; households: number }
+
+const registered = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+export function Permissions({ app }: { app: Standing }) {
   return (
     <div className={styles.rows}>
       <p className={styles.rowLabel}>It will be able to</p>
       <ul className={styles.list}>
         <li>log what you play, while you play it</li>
-        <li>read and change your history, resume points and watchlist</li>
+        <li>see and change the history, ratings, lists, watchlist and resume points of the profile you pick</li>
       </ul>
       <p className={styles.rowLabel}>It won’t see</p>
       <p className={auth.quiet}>your email address, your other apps, or anyone else’s history.</p>
+      {!app.official && (
+        <>
+          <p className={styles.rowLabel}>Who made it</p>
+          <p className={auth.quiet}>
+            Another developer. Tethr doesn’t check apps from other developers. Registered{' '}
+            {registered(app.registered_at)}, connected in{' '}
+            {app.households ? `${app.households} households` : 'fewer than 5 households'}.
+          </p>
+        </>
+      )}
+      <p className={styles.rowLabel}>Change your mind later?</p>
+      <p className={auth.quiet}>Disconnect it from your account page and its access ends straight away.</p>
     </div>
   )
 }

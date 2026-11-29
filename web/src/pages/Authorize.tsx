@@ -3,6 +3,7 @@ import { useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api, problemMessage } from '../api/client'
 import { Button } from '../components/Button'
+import { Made } from '../components/Mark'
 import { Plain } from '../components/Plain'
 import { Permissions } from './Activate'
 import auth from './Auth.module.css'
@@ -75,9 +76,14 @@ export function Authorize() {
           ) : app.data ? (
             <>
               <h1 className={auth.title}>{app.data.app_name} wants to connect</h1>
-              <Permissions />
+              {app.data.official && (
+                <p className={styles.official}>
+                  <Made />
+                </p>
+              )}
+              <Permissions app={app.data} />
               <ProfilePicker
-                legend="Log plays from it to"
+                legend="Profile to connect"
                 profiles={me.profiles}
                 value={profile ?? me.profiles[0]?.id ?? 0}
                 onChange={setProfile}

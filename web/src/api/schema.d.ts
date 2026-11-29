@@ -1822,6 +1822,16 @@ export interface components {
             app_name: string;
             /** @description Made by Tethr, like the plugins for media servers. */
             official: boolean;
+            /**
+             * Format: date-time
+             * @description When the app was registered.
+             */
+            registered_at: string;
+            /**
+             * Format: int64
+             * @description How many households have it connected right now, or 0 when it's fewer than 5.
+             */
+            households: number;
         };
         ProfileChoice: {
             /** Format: int64 */
@@ -1829,6 +1839,18 @@ export interface components {
         };
         AuthorizingApp: {
             app_name: string;
+            /** @description Made by Tethr. */
+            official: boolean;
+            /**
+             * Format: date-time
+             * @description When the app was registered.
+             */
+            registered_at: string;
+            /**
+             * Format: int64
+             * @description How many households have it connected right now, or 0 when it's fewer than 5.
+             */
+            households: number;
         };
         AuthorizationRequest: {
             client_id: string;
