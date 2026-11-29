@@ -33,7 +33,7 @@ services:
 
   postgres:
     <<: *logging
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     shm_size: 128m
     command:
