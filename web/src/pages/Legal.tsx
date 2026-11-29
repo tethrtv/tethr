@@ -3,12 +3,12 @@ import type { ReactNode } from 'react'
 import { Plain } from '../components/Plain'
 import { TellySet } from '../components/Telly'
 import trouble from '../components/Trouble.module.css'
+import { developerTermsDate } from '../developerTerms'
 import home from './Home.module.css'
 import styles from './Legal.module.css'
 
 const termsChanged = '29 November 2026'
 const privacyChanged = '11 November 2026'
-const developerChanged = '29 November 2026'
 const contact = (
   <a href="mailto:legal@tethr.tv" className={home.inline}>
     legal@tethr.tv
@@ -204,7 +204,7 @@ export function DeveloperTerms() {
   return (
     <Page
       title="Developer terms"
-      updated={developerChanged}
+      updated={developerTermsDate}
       lead="The deal for building an app on Tethr. It’s free for any app, paid or not, as long as you treat people’s data, and Tethr’s, fairly."
       drawing={<SmallPrint />}
       other={

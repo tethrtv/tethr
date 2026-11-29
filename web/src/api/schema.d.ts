@@ -1568,6 +1568,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/apps/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the latest developer terms for an app
+         * @description Send the version of the terms you agreed to. If they've changed since, you get a 409 and should read them again.
+         */
+        post: operations["acceptDeveloperTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/oauth/device/code": {
         parameters: {
             query?: never;
@@ -2389,10 +2409,20 @@ export interface components {
             suspended_at?: string;
             /** @description Why Tethr suspended it. Only set while it's suspended. */
             suspended_reason?: string;
+            /** @description The version of the developer terms last accepted for this app. Missing if none has been recorded. */
+            terms_version?: string;
+            /** @description Whether `terms_version` is the latest version of the developer terms. False if none has been recorded. */
+            terms_up_to_date: boolean;
+        };
+        TermsAcceptance: {
+            /** @description The version of the developer terms you agreed to, like `2026-11-29`. */
+            version: string;
         };
         NewApp: {
             /** @description Shown to people when they connect it. Up to 60 characters. */
             name: string;
+            /** @description The version of the developer terms you agreed to. A version is the date the terms last changed, like `2026-11-29`. */
+            terms_version: string;
             /** @description Where browser sign-in returns to. https, a custom scheme like `myplayer://callback`, or http on localhost. */
             redirect_uris?: string[];
         };
@@ -5656,6 +5686,34 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    acceptDeveloperTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermsAcceptance"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     startDeviceSignIn: {

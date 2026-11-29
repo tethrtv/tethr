@@ -1509,6 +1509,12 @@ type DeveloperApp struct {
 
 	// SuspendedReason Why Tethr suspended it. Only set while it's suspended.
 	SuspendedReason *string `json:"suspended_reason,omitempty"`
+
+	// TermsUpToDate Whether `terms_version` is the latest version of the developer terms. False if none has been recorded.
+	TermsUpToDate bool `json:"terms_up_to_date"`
+
+	// TermsVersion The version of the developer terms last accepted for this app. Missing if none has been recorded.
+	TermsVersion *string `json:"terms_version,omitempty"`
 }
 
 // Device defines model for Device.
@@ -2086,6 +2092,9 @@ type NewApp struct {
 
 	// RedirectUris Where browser sign-in returns to. https, a custom scheme like `myplayer://callback`, or http on localhost.
 	RedirectUris *[]string `json:"redirect_uris,omitempty"`
+
+	// TermsVersion The version of the developer terms you agreed to. A version is the date the terms last changed, like `2026-11-29`.
+	TermsVersion string `json:"terms_version"`
 }
 
 // NewImport defines model for NewImport.
@@ -2456,6 +2465,12 @@ type SyncResult struct {
 	// Ids The IDs of any watches this added, which can be removed again through `DELETE /v1/history/{id}`.
 	Ids      *[]int64  `json:"ids,omitempty"`
 	NotFound []ItemRef `json:"not_found"`
+}
+
+// TermsAcceptance defines model for TermsAcceptance.
+type TermsAcceptance struct {
+	// Version The version of the developer terms you agreed to, like `2026-11-29`.
+	Version string `json:"version"`
 }
 
 // Title defines model for Title.
@@ -3331,6 +3346,9 @@ type RegisterAppJSONRequestBody = NewApp
 // UpdateAppJSONRequestBody defines body for UpdateApp for application/json ContentType.
 type UpdateAppJSONRequestBody = AppChanges
 
+// AcceptDeveloperTermsJSONRequestBody defines body for AcceptDeveloperTerms for application/json ContentType.
+type AcceptDeveloperTermsJSONRequestBody = TermsAcceptance
+
 // RequestEmailLinkJSONRequestBody defines body for RequestEmailLink for application/json ContentType.
 type RequestEmailLinkJSONRequestBody = EmailLinkRequest
 
@@ -3447,6 +3465,9 @@ type ServerInterface interface {
 	// NewAppSecret Replace an app's secret
 	// (POST /v1/apps/{id}/secret)
 	NewAppSecret(w http.ResponseWriter, r *http.Request, id Id)
+	// AcceptDeveloperTerms Accept the latest developer terms for an app
+	// (POST /v1/apps/{id}/terms)
+	AcceptDeveloperTerms(w http.ResponseWriter, r *http.Request, id Id)
 	// RequestEmailLink Email a sign-in link and code
 	// (POST /v1/auth/email-link)
 	RequestEmailLink(w http.ResponseWriter, r *http.Request)
@@ -3893,6 +3914,32 @@ func (siw *ServerInterfaceWrapper) NewAppSecret(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.NewAppSecret(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AcceptDeveloperTerms operation middleware
+func (siw *ServerInterfaceWrapper) AcceptDeveloperTerms(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptDeveloperTerms(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7891,6 +7938,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/apps/{id}", wrapper.RevokeApp)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/v1/apps/{id}", wrapper.UpdateApp)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apps/{id}/secret", wrapper.NewAppSecret)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/apps/{id}/terms", wrapper.AcceptDeveloperTerms)
 
 	return m
 }
@@ -8278,6 +8326,79 @@ func (response NewAppSecret404JSONResponse) VisitNewAppSecretResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptDeveloperTermsRequestObject struct {
+	Id   Id `json:"id"`
+	Body *AcceptDeveloperTermsJSONRequestBody
+}
+
+type AcceptDeveloperTermsResponseObject interface {
+	VisitAcceptDeveloperTermsResponse(w http.ResponseWriter) error
+}
+
+type AcceptDeveloperTerms204Response struct {
+}
+
+func (response AcceptDeveloperTerms204Response) VisitAcceptDeveloperTermsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AcceptDeveloperTerms400JSONResponse struct{ ProblemJSONResponse }
+
+func (response AcceptDeveloperTerms400JSONResponse) VisitAcceptDeveloperTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptDeveloperTerms401JSONResponse Problem
+
+func (response AcceptDeveloperTerms401JSONResponse) VisitAcceptDeveloperTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptDeveloperTerms404JSONResponse Problem
+
+func (response AcceptDeveloperTerms404JSONResponse) VisitAcceptDeveloperTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptDeveloperTerms409JSONResponse Problem
+
+func (response AcceptDeveloperTerms409JSONResponse) VisitAcceptDeveloperTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -13653,6 +13774,9 @@ type StrictServerInterface interface {
 	// NewAppSecret Replace an app's secret
 	// (POST /v1/apps/{id}/secret)
 	NewAppSecret(ctx context.Context, request NewAppSecretRequestObject) (NewAppSecretResponseObject, error)
+	// AcceptDeveloperTerms Accept the latest developer terms for an app
+	// (POST /v1/apps/{id}/terms)
+	AcceptDeveloperTerms(ctx context.Context, request AcceptDeveloperTermsRequestObject) (AcceptDeveloperTermsResponseObject, error)
 	// RequestEmailLink Email a sign-in link and code
 	// (POST /v1/auth/email-link)
 	RequestEmailLink(ctx context.Context, request RequestEmailLinkRequestObject) (RequestEmailLinkResponseObject, error)
@@ -14175,6 +14299,39 @@ func (sh *strictHandler) NewAppSecret(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(NewAppSecretResponseObject); ok {
 		if err := validResponse.VisitNewAppSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptDeveloperTerms operation middleware
+func (sh *strictHandler) AcceptDeveloperTerms(w http.ResponseWriter, r *http.Request, id Id) {
+	var request AcceptDeveloperTermsRequestObject
+
+	request.Id = id
+
+	var body AcceptDeveloperTermsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptDeveloperTerms(ctx, request.(AcceptDeveloperTermsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptDeveloperTerms")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AcceptDeveloperTermsResponseObject); ok {
+		if err := validResponse.VisitAcceptDeveloperTermsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

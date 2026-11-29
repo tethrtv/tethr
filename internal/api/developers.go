@@ -12,7 +12,11 @@ import (
 	"github.com/tethrtv/tethr/internal/store"
 )
 
-var noSuchApp = problem("not_found", "You don’t have an app with that ID.")
+var (
+	noSuchApp    = problem("not_found", "You don’t have an app with that ID.")
+	termsChanged = problem("terms_changed", "The developer terms have changed. Reload this page, read them again, then try once more.")
+	noTerms      = problem("terms_not_accepted", "Agree to the developer terms first.")
+)
 
 func (s *Server) ListApps(ctx context.Context, _ ListAppsRequestObject) (ListAppsResponseObject, error) {
 	accountID, _, ok, err := s.signedIn(ctx)
@@ -34,6 +38,8 @@ func (s *Server) ListApps(ctx context.Context, _ ListAppsRequestObject) (ListApp
 			CreatedAt:       a.CreatedAt,
 			SuspendedAt:     a.SuspendedAt,
 			SuspendedReason: a.SuspendedReason,
+			TermsVersion:    a.TermsVersion,
+			TermsUpToDate:   upToDate(a.TermsVersion),
 		})
 	}
 	return out, nil
@@ -44,7 +50,13 @@ func (s *Server) RegisterApp(ctx context.Context, req RegisterAppRequestObject) 
 	if !ok {
 		return RegisterApp401JSONResponse(notSignedIn), err
 	}
-	app, row, err := core.RegisterApp(ctx, s.DB, accountID, req.Body.Name, value(req.Body.RedirectUris))
+	app, row, err := core.RegisterApp(ctx, s.DB, accountID, req.Body.Name, value(req.Body.RedirectUris), req.Body.TermsVersion)
+	if errors.Is(err, core.ErrTermsChanged) {
+		return RegisterApp409JSONResponse(termsChanged), nil
+	}
+	if errors.Is(err, core.ErrNoTerms) {
+		return RegisterApp400JSONResponse{noTerms}, nil
+	}
 	if errors.Is(err, core.ErrTooManyApps) {
 		return RegisterApp409JSONResponse(problem("too_many_apps", "You can register up to 10 apps. Revoke one you don’t use first.")), nil
 	}
@@ -115,6 +127,25 @@ func (s *Server) NewAppSecret(ctx context.Context, req NewAppSecretRequestObject
 	return NewAppSecret200JSONResponse{ClientSecret: secret}, nil
 }
 
+func (s *Server) AcceptDeveloperTerms(ctx context.Context, req AcceptDeveloperTermsRequestObject) (AcceptDeveloperTermsResponseObject, error) {
+	accountID, _, ok, err := s.signedIn(ctx)
+	if !ok {
+		return AcceptDeveloperTerms401JSONResponse(notSignedIn), err
+	}
+	err = core.AcceptDeveloperTerms(ctx, s.DB, accountID, req.Id, req.Body.Version)
+	switch {
+	case errors.Is(err, core.ErrTermsChanged):
+		return AcceptDeveloperTerms409JSONResponse(termsChanged), nil
+	case errors.Is(err, core.ErrNoTerms):
+		return AcceptDeveloperTerms400JSONResponse{noTerms}, nil
+	case errors.Is(err, core.ErrNotFound):
+		return AcceptDeveloperTerms404JSONResponse(noSuchApp), nil
+	case err != nil:
+		return nil, err
+	}
+	return AcceptDeveloperTerms204Response{}, nil
+}
+
 func appProblem(err error) (ProblemJSONResponse, bool) {
 	switch {
 	case errors.Is(err, core.ErrAppName):
@@ -137,7 +168,13 @@ func toDeveloperApp(a store.App, connections int64) DeveloperApp {
 		CreatedAt:       a.CreatedAt,
 		SuspendedAt:     a.SuspendedAt,
 		SuspendedReason: a.SuspendedReason,
+		TermsVersion:    a.TermsVersion,
+		TermsUpToDate:   upToDate(a.TermsVersion),
 	}
+}
+
+func upToDate(version *string) bool {
+	return version != nil && *version == core.DeveloperTermsVersion
 }
 
 const appEmailFooter = "We email you whenever we suspend one of your apps or lift a suspension."

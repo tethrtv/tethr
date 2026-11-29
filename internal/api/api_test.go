@@ -501,13 +501,17 @@ func TestDevelopers(t *testing.T) {
 	h, mail := newTestServer(t)
 	cookie := signIn(t, h, mail)
 
-	rec := do(t, h, "POST", "/v1/apps", `{"name":"My Player","redirect_uris":["myplayer://callback"]}`, cookie)
+	terms := `"terms_version":"` + core.DeveloperTermsVersion + `"`
+	if rec := do(t, h, "POST", "/v1/apps", `{"name":"Old","terms_version":"2026-11-10"}`, cookie); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "terms_changed") {
+		t.Errorf("old terms = %d %s", rec.Code, rec.Body)
+	}
+	rec := do(t, h, "POST", "/v1/apps", `{"name":"My Player","redirect_uris":["myplayer://callback"],`+terms+`}`, cookie)
 	var registered RegisteredApp
 	_ = json.Unmarshal(rec.Body.Bytes(), &registered)
-	if rec.Code != http.StatusCreated || registered.ClientSecret == "" || registered.App.RedirectUris[0] != "myplayer://callback" {
+	if rec.Code != http.StatusCreated || registered.ClientSecret == "" || registered.App.RedirectUris[0] != "myplayer://callback" || !registered.App.TermsUpToDate {
 		t.Fatalf("register = %d %s", rec.Code, rec.Body)
 	}
-	if rec := do(t, h, "POST", "/v1/apps", `{"name":"Bad","redirect_uris":["http://evil.example"]}`, cookie); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_redirect") {
+	if rec := do(t, h, "POST", "/v1/apps", `{"name":"Bad","redirect_uris":["http://evil.example"],`+terms+`}`, cookie); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_redirect") {
 		t.Errorf("bad redirect = %d %s", rec.Code, rec.Body)
 	}
 	if rec := do(t, h, "POST", "/v1/apps", `{"name":"Nope"}`); rec.Code != http.StatusUnauthorized {
@@ -523,8 +527,17 @@ func TestDevelopers(t *testing.T) {
 	}
 	var apps []DeveloperApp
 	_ = json.Unmarshal(do(t, h, "GET", "/v1/apps", "", cookie).Body.Bytes(), &apps)
-	if len(apps) != 1 || apps[0].Name != "My Player 2" {
+	if len(apps) != 1 || apps[0].Name != "My Player 2" || !apps[0].TermsUpToDate || *apps[0].TermsVersion != core.DeveloperTermsVersion {
 		t.Errorf("apps = %+v", apps)
+	}
+	if rec := do(t, h, "POST", path+"/terms", `{"version":"2026-11-10"}`, cookie); rec.Code != http.StatusConflict {
+		t.Errorf("accept old terms = %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(t, h, "POST", path+"/terms", `{"version":"`+core.DeveloperTermsVersion+`"}`, cookie); rec.Code != http.StatusNoContent {
+		t.Errorf("accept terms = %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(t, h, "POST", "/v1/apps/999999/terms", `{"version":"`+core.DeveloperTermsVersion+`"}`, cookie); rec.Code != http.StatusNotFound {
+		t.Errorf("accept for a missing app = %d", rec.Code)
 	}
 	if rec := do(t, h, "DELETE", path, "", cookie); rec.Code != http.StatusNoContent {
 		t.Errorf("revoke = %d", rec.Code)

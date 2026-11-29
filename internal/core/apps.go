@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 	"unicode/utf8"
@@ -20,6 +21,8 @@ var (
 	ErrNoAppToSuspend = errors.New("no app with that client id, or it's already suspended")
 	ErrNoAppToRestore = errors.New("no suspended app with that client id")
 	ErrSuspendReason  = errors.New("give a reason for the suspension")
+	ErrTermsChanged   = errors.New("the developer terms have changed since that version")
+	ErrNoTerms        = errors.New("agree to the developer terms first")
 )
 
 type AppSummary = store.AllAppsRow
@@ -55,6 +58,8 @@ func RestoreApp(ctx context.Context, db *pgxpool.Pool, clientID string) (Changed
 
 const maxApps = 10
 
+const DeveloperTermsVersion = "2026-11-29"
+
 type AppChanges struct {
 	Name         *string
 	RedirectURIs *[]string
@@ -65,9 +70,12 @@ func CreateApp(ctx context.Context, db *pgxpool.Pool, name string, redirectURIs 
 	return app, err
 }
 
-func RegisterApp(ctx context.Context, db *pgxpool.Pool, accountID int64, name string, redirectURIs []string) (App, store.App, error) {
+func RegisterApp(ctx context.Context, db *pgxpool.Pool, accountID int64, name string, redirectURIs []string, termsVersion string) (App, store.App, error) {
 	var app App
 	var row store.App
+	if err := checkTerms(termsVersion); err != nil {
+		return app, row, err
+	}
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", accountID); err != nil {
@@ -84,9 +92,44 @@ func RegisterApp(ctx context.Context, db *pgxpool.Pool, accountID int64, name st
 			return ErrAppNameKept
 		}
 		app, row, err = createApp(ctx, q, &accountID, name, redirectURIs)
-		return err
+		if err != nil {
+			return err
+		}
+		accepted, err := q.AcceptAppTerms(ctx, store.AcceptAppTermsParams{Version: termsVersion, AppID: row.ID, AccountID: &accountID})
+		if err != nil {
+			return err
+		}
+		if accepted != 1 {
+			return fmt.Errorf("terms acceptance not recorded for app %d", row.ID)
+		}
+		row.TermsVersion = &termsVersion
+		return nil
 	})
 	return app, row, err
+}
+
+func checkTerms(version string) error {
+	switch version {
+	case DeveloperTermsVersion:
+		return nil
+	case "":
+		return ErrNoTerms
+	}
+	return ErrTermsChanged
+}
+
+func AcceptDeveloperTerms(ctx context.Context, db *pgxpool.Pool, accountID, appID int64, version string) error {
+	if err := checkTerms(version); err != nil {
+		return err
+	}
+	n, err := store.New(db).AcceptAppTerms(ctx, store.AcceptAppTermsParams{Version: version, AppID: appID, AccountID: &accountID})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func createApp(ctx context.Context, q *store.Queries, owner *int64, name string, redirectURIs []string) (App, store.App, error) {
