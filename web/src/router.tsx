@@ -214,6 +214,12 @@ const routes = [
       const list = Number(search.list)
       return {
         list: Number.isInteger(list) && list > 0 ? list : undefined,
+        name: text('name')?.slice(0, 100),
+        description: text('description')?.slice(0, 1000),
+        privacy:
+          search.privacy === 'private' || search.privacy === 'household' || search.privacy === 'public'
+            ? search.privacy
+            : undefined,
         kind: search.kind === 'movie' || search.kind === 'show' ? search.kind : undefined,
         genre: text('genre'),
         type: text('type'),
