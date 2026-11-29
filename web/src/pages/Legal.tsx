@@ -6,9 +6,9 @@ import trouble from '../components/Trouble.module.css'
 import home from './Home.module.css'
 import styles from './Legal.module.css'
 
-const termsChanged = '10 November 2026'
+const termsChanged = '29 November 2026'
 const privacyChanged = '11 November 2026'
-const developerChanged = '10 November 2026'
+const developerChanged = '29 November 2026'
 const contact = (
   <a href="mailto:legal@tethr.tv" className={home.inline}>
     legal@tethr.tv
@@ -102,8 +102,9 @@ export function Terms() {
         <p>
           What you watch, rate and list belongs to you. You can export all of it from your account page at any time, for
           free, and deleting your account deletes it. You let us store it and show it to the people and apps you choose,
-          so the service can work. We don’t use it for anything else. The <Link to="/privacy">privacy notice</Link> has
-          the details.
+          so the service can work. We also count what households play, without names, for figures like Popular on Tethr,
+          and the account owner can leave any profile out. We don’t use it for anything else. The{' '}
+          <Link to="/privacy">privacy notice</Link> has the details.
         </p>
       </Section>
 
@@ -259,6 +260,14 @@ export function DeveloperTerms() {
           <li>suggest Tethr made, endorses or checked your app</li>
         </ul>
         <p>None of these terms limit data Tethr publishes under an open licence. That follows its own licence.</p>
+      </Section>
+
+      <Section title="Tethr’s own figures">
+        <p>
+          Some of what the API returns is worked out from what households across Tethr play, like Popular on Tethr.
+          Wherever you show it, say it comes from Tethr. Fetch it again or delete it within 24 hours, and don’t blend it
+          with figures from elsewhere into a combined score.
+        </p>
       </Section>
 
       <Section title="Credit">
