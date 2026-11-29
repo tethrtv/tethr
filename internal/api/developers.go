@@ -1,10 +1,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/tethrtv/tethr/internal/core"
+	"github.com/tethrtv/tethr/internal/mail"
 	"github.com/tethrtv/tethr/internal/store"
 )
 
@@ -22,12 +26,14 @@ func (s *Server) ListApps(ctx context.Context, _ ListAppsRequestObject) (ListApp
 	out := make(ListApps200JSONResponse, 0, len(apps))
 	for _, a := range apps {
 		out = append(out, DeveloperApp{
-			Id:           a.ID,
-			Name:         a.Name,
-			ClientId:     a.ClientID,
-			RedirectUris: a.RedirectUris,
-			Connections:  a.Connections,
-			CreatedAt:    a.CreatedAt,
+			Id:              a.ID,
+			Name:            a.Name,
+			ClientId:        a.ClientID,
+			RedirectUris:    a.RedirectUris,
+			Connections:     a.Connections,
+			CreatedAt:       a.CreatedAt,
+			SuspendedAt:     a.SuspendedAt,
+			SuspendedReason: a.SuspendedReason,
 		})
 	}
 	return out, nil
@@ -123,11 +129,44 @@ func appProblem(err error) (ProblemJSONResponse, bool) {
 
 func toDeveloperApp(a store.App, connections int64) DeveloperApp {
 	return DeveloperApp{
-		Id:           a.ID,
-		Name:         a.Name,
-		ClientId:     a.ClientID,
-		RedirectUris: a.RedirectUris,
-		Connections:  connections,
-		CreatedAt:    a.CreatedAt,
+		Id:              a.ID,
+		Name:            a.Name,
+		ClientId:        a.ClientID,
+		RedirectUris:    a.RedirectUris,
+		Connections:     connections,
+		CreatedAt:       a.CreatedAt,
+		SuspendedAt:     a.SuspendedAt,
+		SuspendedReason: a.SuspendedReason,
 	}
+}
+
+const appEmailFooter = "We email you whenever we suspend one of your apps or lift a suspension."
+
+func SuspendedAppEmail(appURL, to, name, reason string) (mail.Message, error) {
+	reason = strings.TrimRight(strings.TrimSpace(reason), ".")
+	return appEmail(to, appURL, "We’ve suspended your app",
+		fmt.Sprintf("%s can’t connect to Tethr for now.", name),
+		fmt.Sprintf("We’ve suspended %s under the developer terms: %s. People can’t connect it or use it until the suspension is lifted. Its connections haven’t been deleted, so everything comes back once it’s lifted.", name, reason),
+		"Read the developer terms", appURL+"/developer-terms",
+		"If you think we got this wrong, or once it’s sorted, reply to this email and we’ll look again.")
+}
+
+func RestoredAppEmail(appURL, to, name string) (mail.Message, error) {
+	return appEmail(to, appURL, "Your app can connect again",
+		fmt.Sprintf("We’ve lifted the suspension on %s.", name),
+		fmt.Sprintf("We’ve lifted the suspension on %s. Its connections work again, and new people can connect it.", name),
+		"See your apps", appURL+"/developers",
+		"If anything still isn’t working, reply to this email.")
+}
+
+func appEmail(to, appURL, title, preview, lead, button, link, note string) (mail.Message, error) {
+	data := struct{ Title, Preview, Lead, Button, Link, Note, Footer, AppURL, Image, ImageAlt string }{
+		Title: title, Preview: preview, Lead: lead, Button: button, Link: link, Note: note, Footer: appEmailFooter, AppURL: appURL,
+	}
+	var html bytes.Buffer
+	if err := emails.ExecuteTemplate(&html, "notice.html", data); err != nil {
+		return mail.Message{}, err
+	}
+	text := fmt.Sprintf("%s\n\n%s\n\n%s\n\n%s\n", title, lead, note, link)
+	return mail.Message{To: to, Subject: title, Text: text, HTML: html.String()}, nil
 }

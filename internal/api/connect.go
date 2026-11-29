@@ -109,6 +109,8 @@ func (s *Server) Authorize(ctx context.Context, req AuthorizeRequestObject) (Aut
 
 func authorizeProblem(err error) (ProblemJSONResponse, bool) {
 	switch {
+	case errors.Is(err, core.ErrAppSuspended):
+		return problem("app_suspended", "Tethr has suspended this app, so it can’t connect for now."), true
 	case errors.Is(err, core.ErrUnknownApp):
 		return problem("unknown_app", "Tethr doesn’t know the app that sent you here."), true
 	case errors.Is(err, core.ErrBadRedirect):

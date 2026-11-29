@@ -1503,6 +1503,12 @@ type DeveloperApp struct {
 	Id           int64     `json:"id"`
 	Name         string    `json:"name"`
 	RedirectUris []string  `json:"redirect_uris"`
+
+	// SuspendedAt When Tethr suspended the app. Missing unless it's suspended. Until the suspension is lifted, the app can't sign anyone in, refresh tokens or call the API, though it can still revoke its own tokens.
+	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
+
+	// SuspendedReason Why Tethr suspended it. Only set while it's suspended.
+	SuspendedReason *string `json:"suspended_reason,omitempty"`
 }
 
 // Device defines model for Device.

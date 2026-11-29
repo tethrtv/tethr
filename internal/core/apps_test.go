@@ -129,3 +129,122 @@ func TestReservedAppNames(t *testing.T) {
 		t.Errorf("renamed to Zuno: %v", err)
 	}
 }
+
+func TestSuspendApp(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, app, tokens := connectedProfile(t, db)
+
+	suspended, err := SuspendApp(ctx, db, app.ClientID, "scraping lists")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if suspended.Name != "Zuno" || suspended.Email != nil {
+		t.Errorf("suspended = %+v", suspended)
+	}
+	if _, err := SuspendApp(ctx, db, app.ClientID, "again"); !errors.Is(err, ErrNoAppToSuspend) {
+		t.Errorf("suspending twice: %v", err)
+	}
+	if _, err := TokenCaller(ctx, db, tokens.Access); !errors.Is(err, ErrInvalidGrant) {
+		t.Errorf("access token while suspended: %v", err)
+	}
+	if _, err := RefreshTokens(ctx, db, app.ClientID, app.ClientSecret, tokens.Refresh); !errors.Is(err, ErrAppSuspended) {
+		t.Errorf("refresh while suspended: %v", err)
+	}
+	if _, err := StartDeviceCode(ctx, db, app.ClientID); !errors.Is(err, ErrAppSuspended) || !errors.Is(err, ErrUnknownApp) {
+		t.Errorf("device code while suspended: %v", err)
+	}
+
+	apps, err := AllApps(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found *AppSummary
+	for i := range apps {
+		if apps[i].ClientID == app.ClientID {
+			found = &apps[i]
+		}
+	}
+	if found == nil || found.SuspendedReason == nil || *found.SuspendedReason != "scraping lists" || found.Connections != 1 {
+		t.Fatalf("listed app = %+v", found)
+	}
+
+	if _, err := RestoreApp(ctx, db, app.ClientID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RestoreApp(ctx, db, app.ClientID); !errors.Is(err, ErrNoAppToRestore) {
+		t.Errorf("restoring twice: %v", err)
+	}
+	again, err := TokenCaller(ctx, db, tokens.Access)
+	if err != nil || again.GrantID != caller.GrantID {
+		t.Errorf("access token after restore: %+v, %v", again, err)
+	}
+	if _, err := SuspendApp(ctx, db, "no-such-client", "x"); !errors.Is(err, ErrNoAppToSuspend) {
+		t.Errorf("unknown client: %v", err)
+	}
+	if _, err := SuspendApp(ctx, db, app.ClientID, " "); !errors.Is(err, ErrSuspendReason) {
+		t.Errorf("blank reason: %v", err)
+	}
+}
+
+func TestBuiltInAppsCantBeSuspended(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	var clientID string
+	if err := db.QueryRow(ctx, "SELECT client_id FROM apps WHERE built_in LIMIT 1").Scan(&clientID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SuspendApp(ctx, db, clientID, "test"); !errors.Is(err, ErrNoAppToSuspend) {
+		t.Errorf("suspending a built-in app: %v", err)
+	}
+}
+
+func TestSuspendedAppEdges(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, app, tokens := connectedProfile(t, db)
+	var accountID int64
+	if err := db.QueryRow(ctx, "SELECT h.owner_account_id FROM profiles p JOIN households h ON h.id = p.household_id WHERE p.id = $1", caller.ProfileID).Scan(&accountID); err != nil {
+		t.Fatal(err)
+	}
+	device, err := StartDeviceCode(ctx, db, app.ClientID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SuspendApp(ctx, db, app.ClientID, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ApproveDevice(ctx, db, accountID, device.UserCode, caller.ProfileID); !errors.Is(err, ErrUnknownDevice) {
+		t.Errorf("approving a code from a suspended app: %v", err)
+	}
+	if err := RevokeToken(ctx, db, app.ClientID, tokens.Refresh); err != nil {
+		t.Fatalf("revoking while suspended: %v", err)
+	}
+	if _, err := RestoreApp(ctx, db, app.ClientID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RefreshTokens(ctx, db, app.ClientID, app.ClientSecret, tokens.Refresh); !errors.Is(err, ErrInvalidGrant) {
+		t.Errorf("refresh token revoked during suspension still works: %v", err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE apps SET suspended_at = now() WHERE client_id = $1", app.ClientID); err == nil {
+		t.Error("suspended without a reason")
+	}
+}
+
+func TestSuspendOwnedApp(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	accountID, _ := signedUpAccount(t, db)
+	app, _, err := RegisterApp(ctx, db, accountID, "Test Player", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	suspended, err := SuspendApp(ctx, db, app.ClientID, "scraping lists")
+	if err != nil || suspended.Name != "Test Player" || suspended.Email == nil || *suspended.Email == "" {
+		t.Fatalf("suspended = %+v, %v", suspended, err)
+	}
+	restored, err := RestoreApp(ctx, db, app.ClientID)
+	if err != nil || restored.Name != suspended.Name || restored.Email == nil || *restored.Email != *suspended.Email {
+		t.Errorf("restored = %+v, %v", restored, err)
+	}
+}

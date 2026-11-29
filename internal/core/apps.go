@@ -13,11 +13,45 @@ import (
 )
 
 var (
-	ErrAppName     = errors.New("apps need a name of up to 60 characters")
-	ErrAppNameKept = errors.New("names with tethr or zuno in them are kept for those apps")
-	ErrRedirectURI = errors.New("redirect uris must be https, a custom scheme, or http on localhost")
-	ErrTooManyApps = errors.New("an account can register up to 10 apps")
+	ErrAppName        = errors.New("apps need a name of up to 60 characters")
+	ErrAppNameKept    = errors.New("names with tethr or zuno in them are kept for those apps")
+	ErrRedirectURI    = errors.New("redirect uris must be https, a custom scheme, or http on localhost")
+	ErrTooManyApps    = errors.New("an account can register up to 10 apps")
+	ErrNoAppToSuspend = errors.New("no app with that client id, or it's already suspended")
+	ErrNoAppToRestore = errors.New("no suspended app with that client id")
+	ErrSuspendReason  = errors.New("give a reason for the suspension")
 )
+
+type AppSummary = store.AllAppsRow
+
+func AllApps(ctx context.Context, db *pgxpool.Pool) ([]AppSummary, error) {
+	return store.New(db).AllApps(ctx)
+}
+
+type ChangedApp struct {
+	Name  string
+	Email *string
+}
+
+func SuspendApp(ctx context.Context, db *pgxpool.Pool, clientID, reason string) (ChangedApp, error) {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return ChangedApp{}, ErrSuspendReason
+	}
+	row, err := store.New(db).SuspendApp(ctx, store.SuspendAppParams{ClientID: clientID, SuspendedReason: &reason})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ChangedApp{}, ErrNoAppToSuspend
+	}
+	return ChangedApp{Name: row.Name, Email: row.OwnerEmail}, err
+}
+
+func RestoreApp(ctx context.Context, db *pgxpool.Pool, clientID string) (ChangedApp, error) {
+	row, err := store.New(db).RestoreApp(ctx, clientID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ChangedApp{}, ErrNoAppToRestore
+	}
+	return ChangedApp{Name: row.Name, Email: row.OwnerEmail}, err
+}
 
 const maxApps = 10
 

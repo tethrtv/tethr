@@ -125,6 +125,10 @@ func (s *Server) limited(next http.HandlerFunc) http.HandlerFunc {
 func (s *Server) withApp(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		err := core.KnownApp(r.Context(), s.DB, r.Header.Get("trakt-api-key"))
+		if errors.Is(err, core.ErrAppSuspended) {
+			writeError(w, http.StatusForbidden, "app_suspended", "Tethr has suspended this app.")
+			return
+		}
 		if errors.Is(err, core.ErrUnknownApp) {
 			writeError(w, http.StatusForbidden, "invalid_api_key", "Send a client ID Tethr knows in the trakt-api-key header.")
 			return

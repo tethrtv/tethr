@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 
 var (
 	ErrUnknownApp       = errors.New("unknown client id")
+	ErrAppSuspended     = fmt.Errorf("%w: the app is suspended", ErrUnknownApp)
 	ErrBadSecret        = errors.New("client secret doesn't match")
 	ErrInvalidGrant     = errors.New("that code or token isn't valid")
 	ErrDevicePending    = errors.New("waiting for the code to be approved")
@@ -72,6 +74,9 @@ func app(ctx context.Context, q *store.Queries, clientID, secret string) (store.
 	}
 	if err != nil {
 		return store.App{}, err
+	}
+	if a.SuspendedAt != nil {
+		return store.App{}, ErrAppSuspended
 	}
 	if secret != "" && subtle.ConstantTimeCompare(hash(secret), a.ClientSecretHash) != 1 {
 		return store.App{}, ErrBadSecret
@@ -344,6 +349,9 @@ func RefreshTokens(ctx context.Context, db *pgxpool.Pool, clientID, secret, refr
 func RevokeToken(ctx context.Context, db *pgxpool.Pool, clientID, token string) error {
 	q := store.New(db)
 	a, err := app(ctx, q, clientID, "")
+	if errors.Is(err, ErrAppSuspended) {
+		a, err = q.AppByClientID(ctx, clientID)
+	}
 	if err != nil {
 		return err
 	}

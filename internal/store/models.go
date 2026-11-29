@@ -41,6 +41,8 @@ type App struct {
 	RevokedAt        *time.Time
 	BuiltIn          bool
 	Official         bool
+	SuspendedAt      *time.Time
+	SuspendedReason  *string
 }
 
 type AuditLog struct {
