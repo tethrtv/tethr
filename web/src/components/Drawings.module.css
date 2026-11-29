@@ -1,0 +1,222 @@
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.lines {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.small {
+  stroke-width: 2.25;
+}
+
+.thin {
+  stroke-width: 1.75;
+}
+
+.paper {
+  fill: var(--paper);
+}
+
+.lead {
+  fill: var(--ink);
+}
+
+.writing {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.played .writing {
+  stroke-dashoffset: 0;
+}
+
+.pencil {
+  transform: translateX(-34px);
+}
+
+.played .pencil {
+  transform: none;
+}
+
+.band {
+  fill: var(--paper-2);
+  stroke: none;
+}
+
+.played .band {
+  fill: var(--hl);
+}
+
+.played .carry {
+  transform: translate(56px, 16px);
+}
+
+.shackle {
+  transform: translateY(-4px);
+}
+
+.played .shackle {
+  transform: none;
+}
+
+.window {
+  fill: var(--paper-2);
+}
+
+.played .window {
+  fill: var(--hl);
+}
+
+.pin {
+  fill: var(--paper);
+}
+
+.played .pin {
+  fill: var(--hl);
+}
+
+.pinned {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .draw > * {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 700ms ease-out forwards;
+  }
+
+  .played .writing {
+    animation: write 520ms cubic-bezier(0.45, 0, 0.3, 1) 80ms backwards;
+  }
+
+  .played .fall ~ .writing {
+    animation-delay: 560ms;
+  }
+
+  .played .pencil {
+    animation: pencil 520ms cubic-bezier(0.45, 0, 0.3, 1) 80ms backwards;
+  }
+
+  .band {
+    transition: fill 220ms ease 380ms;
+  }
+
+  .played .fall > * {
+    animation: fall 900ms ease-in backwards;
+  }
+
+  .played .fall > :nth-child(2) {
+    animation-delay: 90ms;
+  }
+
+  .played .fall > :nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  .played .carry {
+    animation: carry 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .played .shackle {
+    animation: shut 300ms cubic-bezier(0.5, 0, 0.75, 0) backwards;
+  }
+
+  .window {
+    transition: fill 200ms ease;
+  }
+
+  .played .window + .window {
+    transition-delay: 140ms;
+  }
+
+  .pin {
+    transition: fill 200ms ease 200ms;
+  }
+
+  .played .pinned {
+    animation: pinned 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .played {
+    animation: settle 200ms ease;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes write {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes pencil {
+  from {
+    transform: translateX(-34px);
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+  63% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes carry {
+  from {
+    transform: none;
+  }
+  45% {
+    transform: translate(26px, -20px);
+  }
+}
+
+@keyframes shut {
+  from {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pinned {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) rotate(-8deg) scale(1.15);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.4;
+  }
+}

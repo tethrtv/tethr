@@ -165,13 +165,6 @@
   gap: 10px;
 }
 
-.newList {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 12px;
-}
-
 .pick {
   margin: -8px 0 0;
   padding: 0;

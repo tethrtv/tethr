@@ -1,18 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { api, problemMessage } from '../api/client'
+import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import buttons from '../components/Button.module.css'
-import { Field } from '../components/Field'
 import { ListCover, TethrCover } from '../components/ListCover'
 import { ListTiles } from '../components/ListTiles'
 import { Made } from '../components/Mark'
 import { useWatching } from '../components/Shell'
+import { Slip } from '../components/Slip'
 import { ago, plural } from '../format'
 import own from './List.module.css'
 import styles from './Lists.module.css'
+import { type NewListStep, NewListSteps, newListHeading } from './NewList'
 
 type List = components['schemas']['List']
 
@@ -30,9 +31,10 @@ export const listParams = (l: List) => ({ username: l.owner.username, slug: l.sl
 
 export function MyLists() {
   const { profile } = useWatching()
-  const queries = useQueryClient()
   const navigate = useNavigate()
-  const [name, setName] = useState('')
+  const [open, setOpen] = useState(false)
+  const [opened, setOpened] = useState(0)
+  const [step, setStep] = useState<NewListStep>('kind')
   const params = { query: { profile_id: profile.id } }
   const lists = useQuery({
     queryKey: ['lists', profile.id],
@@ -52,17 +54,11 @@ export function MyLists() {
     enabled: outside,
     queryFn: async () => (await api.GET('/v1/followed-lists', { params })).data ?? [],
   })
-  const create = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await api.POST('/v1/lists', { params, body: { name } })
-      if (error) throw error
-      return data
-    },
-    onSuccess: (l) => {
-      queries.invalidateQueries({ queryKey: ['lists', profile.id] })
-      navigate({ to: '/@{$username}/lists/$slug', params: listParams(l) })
-    },
-  })
+  const begin = () => {
+    setStep('kind')
+    setOpened((n) => n + 1)
+    setOpen(true)
+  }
   const mine = lists.data?.filter((l) => l.access === 'mine') ?? []
   const shared = lists.data?.filter((l) => l.access !== 'mine') ?? []
 
@@ -96,32 +92,20 @@ export function MyLists() {
             <ListRow key={l.id} list={l} />
           ))}
         </ol>
-        <form
-          className={own.create}
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (name.trim()) create.mutate()
-          }}
-        >
-          <Field
-            label="New list"
-            value={name}
-            onChange={setName}
-            maxLength={100}
-            hint="Films to watch with Dad, the best of 2026, a franchise in story order."
-            error={create.isError ? problemMessage(create.error) : undefined}
-          />
-          <Button variant="primary" type="submit" disabled={!name.trim() || create.isPending}>
-            Make the list
+        <p>
+          <Button variant="primary" onClick={begin}>
+            New list
           </Button>
-        </form>
-        <p className={styles.small}>
-          Or{' '}
-          <Link to="/lists/rule" className={styles.titleLink}>
-            make one that fills itself
-          </Link>{' '}
-          from a rule, like everything from Pixar or comedies under 100 minutes you haven’t seen.
         </p>
+        <Slip open={open} onClose={() => setOpen(false)} step={step} title={newListHeading(step)}>
+          <NewListSteps
+            key={opened}
+            step={step}
+            onStep={setStep}
+            onCancel={() => setOpen(false)}
+            onMade={(l) => navigate({ to: '/@{$username}/lists/$slug', params: listParams(l) })}
+          />
+        </Slip>
       </section>
 
       {!!auto.data?.length && (

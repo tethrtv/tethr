@@ -32,7 +32,7 @@ import { useDetails } from '../tmdb'
 import { Option } from './List'
 import own from './List.module.css'
 import styles from './Lists.module.css'
-import { listParams } from './MyLists'
+import { listParams, privacyWords } from './MyLists'
 import page from './RuleList.module.css'
 
 const countryCodes =
@@ -59,6 +59,9 @@ const kinds = [
 
 export type RuleSearch = {
   list?: number
+  name?: string
+  description?: string
+  privacy?: 'private' | 'household' | 'public'
   kind?: 'movie' | 'show'
   genre?: string
   type?: string
@@ -114,18 +117,27 @@ export function RuleListPage({ search }: { search: RuleSearch }) {
     <RuleForm
       key={list?.id ?? 'new'}
       start={list?.rule ?? fromSearch(search)}
+      fresh={{ name: search.name, description: search.description, privacy: search.privacy }}
       list={list ? { id: list.id, name: list.name, leftOut: list.rule?.left_out?.length ?? 0 } : undefined}
     />
   )
 }
 
-function RuleForm({ start, list }: { start: Rule; list?: { id: number; name: string; leftOut: number } }) {
+function RuleForm({
+  start,
+  fresh,
+  list,
+}: {
+  start: Rule
+  fresh: Pick<RuleSearch, 'name' | 'description' | 'privacy'>
+  list?: { id: number; name: string; leftOut: number }
+}) {
   const { profile } = useWatching()
   const queries = useQueryClient()
   const navigate = useNavigate()
   const [rule, setRule] = useState<Rule>(forSaving(start))
   const [names, setNames] = useState<Names>(start.names ?? {})
-  const [name, setName] = useState('')
+  const [name, setName] = useState(fresh.name ?? '')
   const [putBack, setPutBack] = useState(false)
   const asked = useSettled(rule, 300)
   const leaving = list && !putBack ? list.id : undefined
@@ -156,7 +168,10 @@ function RuleForm({ start, list }: { start: Rule; list?: { id: number; name: str
         if (error) throw error
         return data
       }
-      const { data, error } = await api.POST('/v1/lists', { params, body: { name: name.trim(), rule } })
+      const { data, error } = await api.POST('/v1/lists', {
+        params,
+        body: { name: name.trim(), description: fresh.description, privacy: fresh.privacy, rule },
+      })
       if (error) throw error
       return data
     },
@@ -283,7 +298,17 @@ function RuleForm({ start, list }: { start: Rule; list?: { id: number; name: str
             <p className={styles.quiet}>With nothing picked, it’s simply the best known of everything.</p>
           )}
           <div className={page.save}>
-            {!list && <Field label="Name" value={name} onChange={setName} maxLength={100} form="rule" required />}
+            {!list && (
+              <Field
+                label="Name"
+                value={name}
+                onChange={setName}
+                maxLength={100}
+                form="rule"
+                required
+                hint={fresh.privacy && `${privacyWords[fresh.privacy]} can see it.`}
+              />
+            )}
             {save.isError && <p className={styles.error}>{problemMessage(save.error)}</p>}
             <p className={own.actions}>
               <Button variant="primary" type="submit" form="rule" disabled={(!list && !name.trim()) || save.isPending}>

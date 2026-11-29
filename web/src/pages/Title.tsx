@@ -5,7 +5,6 @@ import { api, problemMessage } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import { Cover } from '../components/Cover'
-import { Field } from '../components/Field'
 import { useWatching } from '../components/Shell'
 import { Slip, SlipBody, SlipFoot } from '../components/Slip'
 import { Stars } from '../components/Stars'
@@ -16,6 +15,7 @@ import { date, duration, ep, playedAgo, playedOn, plural } from '../format'
 import { type Details, type Group, type Season, useDetails, useGroup, useOrders, useSeason } from '../tmdb'
 import lists from './Lists.module.css'
 import { ownerName, privacyWords } from './MyLists'
+import { type NewListStep, NewListSteps, newListHeading } from './NewList'
 import type { RuleSearch } from './RuleList'
 import styles from './Title.module.css'
 import { SomethingWrong } from './TitleReport'
@@ -938,7 +938,8 @@ function Yours({ detail: d, name, profileID }: { detail: Detail; name: string; p
 function OnLists({ detail: d, profileID }: { detail: Detail; profileID: number }) {
   const refresh = useRefresh(profileID)
   const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
+  const [step, setStep] = useState<'pick' | NewListStep>('pick')
+  const [fresh, setFresh] = useState(0)
   const [said, setSaid] = useState('')
   const self = titleRef(d)
   const params = { query: { profile_id: profileID } }
@@ -969,28 +970,17 @@ function OnLists({ detail: d, profileID }: { detail: Detail; profileID: number }
       refresh()
     },
   })
-  const create = useMutation({
-    mutationFn: async () => {
-      const made = await api.POST('/v1/lists', { params, body: { name } })
-      if (made.error) throw made.error
-      const { error } = await api.POST('/v1/lists/{id}/items', {
-        params: { ...params, path: { id: made.data.id } },
-        body: { items: [{ item: self }] },
-      })
-      if (error) throw error
-      return made.data.name
-    },
-    onSuccess: (made) => {
-      setName('')
-      setSaid(`Made ${made} and added this to it.`)
-      refresh()
-    },
-  })
   const start = () => {
     setSaid('')
     toggle.reset()
-    create.reset()
+    setStep('pick')
     setOpen(true)
+  }
+  const newList = () => {
+    setSaid('')
+    toggle.reset()
+    setFresh((n) => n + 1)
+    setStep('kind')
   }
 
   return (
@@ -1001,72 +991,81 @@ function OnLists({ detail: d, profileID }: { detail: Detail; profileID: number }
           {byHand ? 'Change lists' : 'Add to a list'}
         </button>
       </p>
-      <Slip open={open} onClose={() => setOpen(false)} title={`Add ${d.title.name ?? 'this'} to a list`}>
-        <SlipBody>
-          {editable.length > 0 ? (
-            <ul className={styles.pick}>
-              {editable.map((l) => (
-                <li key={l.id}>
-                  <label className={styles.pickRow}>
-                    <input
-                      type="checkbox"
-                      checked={on.has(l.id)}
-                      disabled={toggle.isPending}
-                      onChange={() => toggle.mutate(l)}
-                    />
-                    <span className={on.has(l.id) ? `${lists.tickbox} ${lists.on}` : lists.tickbox}>
-                      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-                        <path
-                          d="M4.5 10.5l3.6 3.6L15.5 6"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
+      <Slip
+        open={open}
+        onClose={() => setOpen(false)}
+        step={step}
+        title={step === 'pick' ? `Add ${d.title.name ?? 'this'} to a list` : newListHeading(step)}
+      >
+        {step === 'pick' ? (
+          <>
+            <SlipBody>
+              {editable.length > 0 ? (
+                <ul className={styles.pick}>
+                  {editable.map((l) => (
+                    <li key={l.id}>
+                      <label className={styles.pickRow}>
+                        <input
+                          type="checkbox"
+                          checked={on.has(l.id)}
+                          disabled={toggle.isPending}
+                          onChange={() => toggle.mutate(l)}
                         />
-                      </svg>
-                    </span>
-                    <span>
-                      <span className={styles.pickName}>{l.name}</span>
-                      <span className={styles.pickWho}>
-                        {l.access === 'mine'
-                          ? privacyWords[l.privacy]
-                          : `${ownerName(l)}’s, ${privacyWords[l.privacy].toLowerCase()}`}
-                      </span>
-                    </span>
-                    <span className={`${lists.code} ${styles.pickWho}`}>{l.item_count}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            all.data && <p className={lists.quiet}>You haven’t made any lists yet.</p>
-          )}
-          <p className={styles.said} aria-live="polite">
-            {toggle.isError || create.isError ? (
-              <span className={lists.error}>{problemMessage(toggle.error ?? create.error)}</span>
-            ) : (
-              said
-            )}
-          </p>
-          <form
-            className={styles.newList}
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (name.trim()) create.mutate()
+                        <span className={on.has(l.id) ? `${lists.tickbox} ${lists.on}` : lists.tickbox}>
+                          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+                            <path
+                              d="M4.5 10.5l3.6 3.6L15.5 6"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </span>
+                        <span>
+                          <span className={styles.pickName}>{l.name}</span>
+                          <span className={styles.pickWho}>
+                            {l.access === 'mine'
+                              ? privacyWords[l.privacy]
+                              : `${ownerName(l)}’s, ${privacyWords[l.privacy].toLowerCase()}`}
+                          </span>
+                        </span>
+                        <span className={`${lists.code} ${styles.pickWho}`}>{l.item_count}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                all.data && <p className={lists.quiet}>You haven’t made any lists yet.</p>
+              )}
+              <p className={styles.said} aria-live="polite">
+                {toggle.isError ? <span className={lists.error}>{problemMessage(toggle.error)}</span> : said}
+              </p>
+              <p>
+                <Button onClick={newList}>New list</Button>
+              </p>
+            </SlipBody>
+            <SlipFoot>
+              <Button variant="primary" onClick={() => setOpen(false)}>
+                Done
+              </Button>
+              <span className={lists.quiet}>Ticking adds it straight away.</span>
+            </SlipFoot>
+          </>
+        ) : (
+          <NewListSteps
+            key={fresh}
+            step={step}
+            onStep={setStep}
+            title={{ ref: self, name: d.title.name ?? 'this', type: d.type, facts: d.facts }}
+            onCancel={() => setStep('pick')}
+            onMade={(l) => {
+              setSaid(`Made ${l.name} and added this to it.`)
+              refresh()
+              setStep('pick')
             }}
-          >
-            <Field label="Or start a new list" value={name} onChange={setName} maxLength={100} />
-            <Button type="submit" disabled={!name.trim() || create.isPending}>
-              Make it
-            </Button>
-          </form>
-        </SlipBody>
-        <SlipFoot>
-          <Button variant="primary" onClick={() => setOpen(false)}>
-            Done
-          </Button>
-          <span className={lists.quiet}>Ticking adds it straight away.</span>
-        </SlipFoot>
+          />
+        )}
       </Slip>
     </div>
   )
