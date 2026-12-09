@@ -14,6 +14,7 @@ import { returnTo } from '../returnTo'
 import layout from './Account.module.css'
 import styles from './Home.module.css'
 import { ImportSection } from './Import'
+import { goesOutside } from './MyLists'
 
 type Profile = components['schemas']['Profile']
 type Connection = components['schemas']['Connection']
@@ -220,7 +221,7 @@ function ProfileRow({ profile, onChange }: { profile: Profile; onChange: () => v
   )
 }
 
-function EditProfile({
+export function EditProfile({
   profile,
   name,
   username,
@@ -235,17 +236,25 @@ function EditProfile({
   username: string
   setName: (v: string) => void
   setUsername: (v: string) => void
-  onRemove: () => void
+  onRemove?: () => void
   onClose: () => void
   onChange: () => void
 }) {
   const [counted, setCounted] = useState(profile.in_popular)
+  const [hidden, setHidden] = useState(profile.private)
   const counts = profile.kind === 'owner' || profile.kind === 'person'
+  const outside = goesOutside(profile.kind)
+  const whose = profile.kind === 'owner' ? 'your' : 'their'
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await api.PATCH('/v1/profiles/{id}', {
         params: { path: { id: profile.id } },
-        body: { name, username, in_popular: counts ? counted : undefined },
+        body: {
+          name,
+          username,
+          private: outside ? hidden : undefined,
+          in_popular: counts ? counted : undefined,
+        },
       })
       if (error) throw error
     },
@@ -274,11 +283,22 @@ function EditProfile({
             spellCheck={false}
             hint="Apps show this, and so does anything this profile shares."
           />
+          {outside && (
+            <label className={styles.check}>
+              <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+              <span>
+                Hide {whose} name from people outside the household
+                <span className={styles.checkNote}>
+                  They see the username and any lists shared with everyone. The household always sees the name.
+                </span>
+              </span>
+            </label>
+          )}
           {counts && (
             <label className={styles.check}>
               <input type="checkbox" checked={counted} onChange={(e) => setCounted(e.target.checked)} />
               <span>
-                Count {profile.kind === 'owner' ? 'your' : 'their'} plays in Popular on Tethr
+                Count {whose} plays in Popular on Tethr
                 <span className={styles.checkNote}>
                   A title only shows once 10 households have played it in the last week, and it never says who.
                 </span>
@@ -286,7 +306,7 @@ function EditProfile({
             </label>
           )}
           {save.isError && <p className={styles.error}>{problemMessage(save.error)}</p>}
-          {profile.kind !== 'owner' && (
+          {onRemove && profile.kind !== 'owner' && (
             <p>
               <Button variant="text" className={styles.danger} onClick={onRemove}>
                 Remove this profile

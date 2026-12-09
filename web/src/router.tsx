@@ -2,12 +2,14 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Navigate,
   Outlet,
   redirect,
   useLocation,
   useParams,
   useSearch,
 } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { ComingSoon } from './ComingSoon'
 import { cleanCode } from './components/CodeInput'
 import { Plain } from './components/Plain'
@@ -35,7 +37,7 @@ import { TitlePage } from './pages/Title'
 import { Today } from './pages/Today'
 import { Unsubscribe } from './pages/Unsubscribe'
 import { UpNext } from './pages/UpNext'
-import { UserPage } from './pages/User'
+import { UserPage, YourProfile, Yours } from './pages/User'
 import { Verify } from './pages/Verify'
 import { Watchlist } from './pages/Watchlist'
 import { YearPage } from './pages/Year'
@@ -121,7 +123,51 @@ function OneUser() {
 }
 
 function WatchingUser({ username }: { username: string }) {
-  return <UserPage username={username} profileID={useWatching().profile.id} />
+  const { profile } = useWatching()
+  if (username === profile.username) return <YourProfile />
+  return <UserPage username={username} profileID={profile.id} />
+}
+
+function YourHistory() {
+  const { username = '' } = useParams({ strict: false })
+  return (
+    <Shell>
+      <Mine username={username}>
+        <Yours tab="history">
+          <History />
+        </Yours>
+      </Mine>
+    </Shell>
+  )
+}
+
+function YourYear() {
+  const { username = '', year = '' } = useParams({ strict: false })
+  const n = Number(year)
+  if (!/^\d{4}$/.test(year) || n <= 1900) return <NotFound />
+  return (
+    <Shell>
+      <Mine username={username}>
+        <Yours tab="year">
+          <YearPage key={n} year={n} />
+        </Yours>
+      </Mine>
+    </Shell>
+  )
+}
+
+function Mine({ username, children }: { username: string; children: ReactNode }) {
+  return useWatching().profile.username === username ? children : <NotFound />
+}
+
+function ToYours({ page }: { page: 'history' | 'year' }) {
+  const { year = String(new Date().getFullYear()) } = useParams({ strict: false })
+  const { profile } = useWatching()
+  return page === 'history' ? (
+    <Navigate to="/@{$username}/history" params={{ username: profile.username }} replace />
+  ) : (
+    <Navigate to="/@{$username}/$year" params={{ username: profile.username, year }} replace />
+  )
 }
 
 function Front() {
@@ -150,17 +196,6 @@ const mediaServers = () => (
   </Shell>
 )
 
-function OneYear() {
-  const { year = '' } = useParams({ strict: false })
-  const n = Number(year)
-  if (!Number.isInteger(n) || n <= 1900) return <NotFound />
-  return (
-    <Shell>
-      <YearPage key={n} year={n} />
-    </Shell>
-  )
-}
-
 const routes = [
   createRoute({
     getParentRoute: () => root,
@@ -173,7 +208,7 @@ const routes = [
     path: '/history',
     component: () => (
       <Shell>
-        <History />
+        <ToYours page="history" />
       </Shell>
     ),
   }),
@@ -182,11 +217,19 @@ const routes = [
     path: '/year',
     component: () => (
       <Shell>
-        <YearPage year={new Date().getFullYear()} />
+        <ToYours page="year" />
       </Shell>
     ),
   }),
-  createRoute({ getParentRoute: () => root, path: '/year/$year', component: OneYear }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/year/$year',
+    component: () => (
+      <Shell>
+        <ToYours page="year" />
+      </Shell>
+    ),
+  }),
   createRoute({
     getParentRoute: () => root,
     path: '/watchlist',
@@ -246,6 +289,8 @@ const routes = [
     ),
   }),
   createRoute({ getParentRoute: () => root, path: '/@{$username}', component: OneUser }),
+  createRoute({ getParentRoute: () => root, path: '/@{$username}/history', component: YourHistory }),
+  createRoute({ getParentRoute: () => root, path: '/@{$username}/$year', component: YourYear }),
   createRoute({ getParentRoute: () => root, path: '/@{$username}/lists/$slug', component: OneList }),
   createRoute({
     getParentRoute: () => root,

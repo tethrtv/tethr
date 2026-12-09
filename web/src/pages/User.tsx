@@ -1,11 +1,20 @@
-import { useQuery } from '@tanstack/react-query'
-import { api } from '../api/client'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { type ReactNode, useState } from 'react'
+import { api, type Me } from '../api/client'
+import { useWatching } from '../components/Shell'
+import { Slip } from '../components/Slip'
+import { EditProfile } from './Home'
 import styles from './Lists.module.css'
-import { ListRow } from './MyLists'
+import { goesOutside, ListRow } from './MyLists'
+import own from './Profile.module.css'
 import { Station } from './Station'
 
-export function UserPage({ username, profileID }: { username: string; profileID?: number }) {
-  const user = useQuery({
+type Profile = Me['profiles'][number]
+type Tab = 'profile' | 'history' | 'year'
+
+function useUser(username: string, profileID?: number) {
+  return useQuery({
     queryKey: ['user', username, profileID ?? 0],
     queryFn: async () => {
       const { data, response } = await api.GET('/v1/users/{username}', {
@@ -16,6 +25,10 @@ export function UserPage({ username, profileID }: { username: string; profileID?
       return data
     },
   })
+}
+
+export function UserPage({ username, profileID }: { username: string; profileID?: number }) {
+  const user = useUser(username, profileID)
 
   if (user.data === null) {
     return (
@@ -41,19 +54,165 @@ export function UserPage({ username, profileID }: { username: string; profileID?
           {u.private ? 'Their profile is private, so you only see the lists they’ve shared.' : 'Lists they’ve shared.'}
         </p>
       </header>
+      <SharedLists lists={u.lists} />
+    </div>
+  )
+}
 
-      <section>
-        <h2 className={styles.sectionTitle}>Lists</h2>
-        {u.lists.length === 0 ? (
-          <p className={styles.quiet}>Nothing shared yet.</p>
-        ) : (
-          <ol className={styles.rows}>
-            {u.lists.map((l) => (
-              <ListRow key={l.id} list={l} />
-            ))}
-          </ol>
-        )}
-      </section>
+export function YourProfile() {
+  const { profile } = useWatching()
+  const user = useUser(profile.username, profile.id)
+  const [stranger, setStranger] = useState(false)
+  const outside = goesOutside(profile.kind)
+  const shown = user.data?.lists.filter((l) => (stranger ? l.privacy === 'public' : l.privacy !== 'private'))
+
+  return (
+    <Yours
+      tab="profile"
+      stranger={stranger}
+      note={
+        <p className={own.seenBy}>
+          {stranger
+            ? 'This is what someone outside your household sees.'
+            : outside
+              ? 'This is what your household sees.'
+              : 'Only your household can open this page.'}{' '}
+          {outside && (
+            <button type="button" className={styles.textButton} onClick={() => setStranger(!stranger)}>
+              {stranger ? 'See it as your household does' : 'See it as a stranger'}
+            </button>
+          )}
+        </p>
+      }
+    >
+      {(user.isError || user.data === null) && (
+        <p className={styles.quiet}>Tethr couldn’t load your lists. Try again in a moment.</p>
+      )}
+      {shown && (
+        <SharedLists lists={shown}>
+          {!stranger && (
+            <p className={own.foot}>
+              Lists only you can see stay on <Link to="/lists">Lists</Link>.
+            </p>
+          )}
+        </SharedLists>
+      )}
+    </Yours>
+  )
+}
+
+function SharedLists({
+  lists,
+  children,
+}: {
+  lists: NonNullable<ReturnType<typeof useUser>['data']>['lists']
+  children?: ReactNode
+}) {
+  return (
+    <section>
+      <h2 className={styles.sectionTitle}>Lists</h2>
+      {lists.length === 0 ? (
+        <p className={styles.quiet}>Nothing shared yet.</p>
+      ) : (
+        <ol className={styles.rows}>
+          {lists.map((l) => (
+            <ListRow key={l.id} list={l} />
+          ))}
+        </ol>
+      )}
+      {children}
+    </section>
+  )
+}
+
+const seenBy = (p: Profile) =>
+  !goesOutside(p.kind)
+    ? 'Only your household sees this profile.'
+    : p.private
+      ? 'Only your household sees your name. Anyone else sees your username and the lists you share with everyone.'
+      : 'Anyone can see your name and the lists you share with everyone.'
+
+export function Yours({
+  tab,
+  stranger = false,
+  note,
+  children,
+}: {
+  tab: Tab
+  stranger?: boolean
+  note?: ReactNode
+  children: ReactNode
+}) {
+  const { profile } = useWatching()
+  const queries = useQueryClient()
+  const navigate = useNavigate()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(profile.name)
+  const [username, setUsername] = useState(profile.username)
+  const year = new Date().getFullYear()
+  const nameHidden = stranger && (profile.private || profile.kind === 'kids')
+
+  const edit = () => {
+    setName(profile.name)
+    setUsername(profile.username)
+    setEditing(true)
+  }
+  const changed = () => {
+    queries.invalidateQueries({ queryKey: ['me'] })
+    queries.invalidateQueries({ queryKey: ['user'] })
+    const rest = path.replace(/^\/@[^/]+/, '')
+    if (username !== profile.username) navigate({ to: `/@${username}${rest}`, replace: true })
+  }
+
+  const params = { username: profile.username }
+  const mark = (key: Tab) => ({
+    className: key === tab ? `${own.tab} ${own.active}` : own.tab,
+    'aria-current': key === tab ? ('page' as const) : undefined,
+  })
+
+  return (
+    <div className={styles.page}>
+      {tab === 'profile' && <title>{`@${profile.username} · Tethr`}</title>}
+      <div className={own.top}>
+        <header className={styles.head}>
+          <h1 className={styles.title}>{nameHidden ? `@${profile.username}` : profile.name}</h1>
+          <p className={styles.lead}>
+            {!nameHidden && <span className={styles.code}>@{profile.username}. </span>}
+            {seenBy(profile)}
+          </p>
+          <p>
+            <button type="button" className={styles.textButton} onClick={edit}>
+              Change details
+            </button>
+          </p>
+        </header>
+        <nav className={own.tabs} aria-label="Your profile">
+          <Link to="/@{$username}" params={params} {...mark('profile')}>
+            Profile
+          </Link>
+          <Link to="/@{$username}/history" params={params} {...mark('history')}>
+            History
+          </Link>
+          <Link to="/@{$username}/$year" params={{ ...params, year: String(year) }} {...mark('year')}>
+            {year}
+          </Link>
+        </nav>
+        {note}
+      </div>
+      {children}
+      <Slip open={editing} onClose={() => setEditing(false)} title="Change your details">
+        <EditProfile
+          key={String(editing)}
+          profile={profile}
+          name={name}
+          username={username}
+          setName={setName}
+          setUsername={setUsername}
+          onClose={() => setEditing(false)}
+          onChange={changed}
+        />
+      </Slip>
     </div>
   )
 }

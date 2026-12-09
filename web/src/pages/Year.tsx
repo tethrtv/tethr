@@ -119,7 +119,7 @@ export function YearPage({ year }: { year: number }) {
   if (summary.isPending) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>{heading}</h1>
+        <h2 className={styles.title}>{heading}</h2>
         <p className={styles.lead}>Adding up your year…</p>
       </div>
     )
@@ -127,7 +127,7 @@ export function YearPage({ year }: { year: number }) {
   if (summary.isError) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>{heading}</h1>
+        <h2 className={styles.title}>{heading}</h2>
         <p className={styles.lead}>Tethr couldn’t add up this year. Try again in a moment.</p>
       </div>
     )
@@ -135,7 +135,7 @@ export function YearPage({ year }: { year: number }) {
   if (!summary.data) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>{year}</h1>
+        <h2 className={styles.title}>{year}</h2>
         <p className={styles.lead}>That year hasn’t started yet.</p>
       </div>
     )
@@ -147,13 +147,18 @@ export function YearPage({ year }: { year: number }) {
     <div className={styles.page}>
       <title>{`${heading} · Tethr`}</title>
       <header className={styles.head}>
-        <h1 className={styles.title}>{heading}</h1>
+        <h2 className={styles.title}>{heading}</h2>
         <Lead y={y} current={current} />
         {others.length > 0 && (
           <p className={styles.years}>
             <span className={styles.faint}>Other years</span>
             {others.map((n) => (
-              <Link key={n} to="/year/$year" params={{ year: String(n) }} className={styles.yearLink}>
+              <Link
+                key={n}
+                to="/@{$username}/$year"
+                params={{ username: profile.username, year: String(n) }}
+                className={styles.yearLink}
+              >
                 {n}
               </Link>
             ))}

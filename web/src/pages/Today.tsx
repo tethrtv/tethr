@@ -340,6 +340,7 @@ function Month({
   y: components['schemas']['Year']
   recent: { items: components['schemas']['Watch'][]; total: number }
 }) {
+  const { profile } = useWatching()
   const now = new Date()
   const first = Math.round(
     (Date.UTC(now.getFullYear(), now.getMonth(), 1) - Date.UTC(now.getFullYear(), 0, 1)) / 86400000,
@@ -378,7 +379,11 @@ function Month({
         )}
         .
       </p>
-      <Link to="/year" className={styles.more}>
+      <Link
+        to="/@{$username}/$year"
+        params={{ username: profile.username, year: String(y.year) }}
+        className={styles.more}
+      >
         {y.year} so far
       </Link>
     </section>

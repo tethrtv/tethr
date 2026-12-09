@@ -26,12 +26,13 @@ export function History() {
   const history = useQuery({
     queryKey: ['history', profile.id, kind, limit],
     placeholderData: (previous) => previous,
-    queryFn: async () =>
-      (
-        await api.GET('/v1/history', {
-          params: { query: { profile_id: profile.id, limit, type: kind === 'all' ? undefined : kind } },
-        })
-      ).data,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/v1/history', {
+        params: { query: { profile_id: profile.id, limit, type: kind === 'all' ? undefined : kind } },
+      })
+      if (!data) throw error ?? new Error('could not load history')
+      return data
+    },
   })
 
   const groups: { label: string; items: Watch[] }[] = []
@@ -44,23 +45,33 @@ export function History() {
 
   return (
     <div className={styles.page}>
+      <title>History · Tethr</title>
       <header className={styles.head}>
-        <h1 className={styles.title}>History</h1>
-        <p className={styles.lead}>{history.data && <strong>{plural(history.data.total, 'play')}</strong>} so far.</p>
-      </header>
+        <p className={styles.lead}>
+          {history.data ? (
+            <>
+              <strong>{plural(history.data.total, 'play')}</strong> so far.
+            </>
+          ) : history.isError ? (
+            'Tethr couldn’t load your plays. Try again in a moment.'
+          ) : (
+            'Finding your plays…'
+          )}
+        </p>
 
-      <div className={styles.filters}>
-        <span className={styles.faint}>Show</span>
-        <fieldset className={styles.options}>
-          <legend className={styles.hidden}>Type</legend>
-          {kinds.map((k) => (
-            <label key={k.value} className={k.value === kind ? `${styles.option} ${styles.chosen}` : styles.option}>
-              <input type="radio" name="kind" checked={k.value === kind} onChange={() => setKind(k.value)} />
-              {k.label}
-            </label>
-          ))}
-        </fieldset>
-      </div>
+        <div className={styles.filters}>
+          <span className={styles.faint}>Show</span>
+          <fieldset className={styles.options}>
+            <legend className={styles.hidden}>Type</legend>
+            {kinds.map((k) => (
+              <label key={k.value} className={k.value === kind ? `${styles.option} ${styles.chosen}` : styles.option}>
+                <input type="radio" name="kind" checked={k.value === kind} onChange={() => setKind(k.value)} />
+                {k.label}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+      </header>
 
       <div className={styles.diary}>
         {groups.map((g) => (
