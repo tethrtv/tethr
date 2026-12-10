@@ -59,6 +59,24 @@ func (e ExportFormat) Valid() bool {
 	}
 }
 
+// Defines values for FollowedActivityKind.
+const (
+	FollowedActivityKindPlay   FollowedActivityKind = "play"
+	FollowedActivityKindRating FollowedActivityKind = "rating"
+)
+
+// Valid indicates whether the value is a known member of the FollowedActivityKind enum.
+func (e FollowedActivityKind) Valid() bool {
+	switch e {
+	case FollowedActivityKindPlay:
+		return true
+	case FollowedActivityKindRating:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImportSource.
 const (
 	ImportSourceLetterboxd ImportSource = "letterboxd"
@@ -1617,6 +1635,23 @@ type FilmMatch struct {
 	Match      *Item  `json:"match,omitempty"`
 }
 
+// FollowedActivity defines model for FollowedActivity.
+type FollowedActivity struct {
+	Day  openapi_types.Date   `json:"day"`
+	Item Item                 `json:"item"`
+	Kind FollowedActivityKind `json:"kind"`
+
+	// Name Left out when the profile is private.
+	Name *string `json:"name,omitempty"`
+
+	// Rating Set when `kind` is `rating`.
+	Rating   *int   `json:"rating,omitempty"`
+	Username string `json:"username"`
+}
+
+// FollowedActivityKind defines model for FollowedActivity.Kind.
+type FollowedActivityKind string
+
 // Follower defines model for Follower.
 type Follower struct {
 	FollowedAt time.Time `json:"followed_at"`
@@ -1866,6 +1901,12 @@ type ItemRef struct {
 
 // ItemRefType defines model for ItemRef.Type.
 type ItemRefType string
+
+// KeptOff defines model for KeptOff.
+type KeptOff struct {
+	Item   Item      `json:"item"`
+	KeptAt time.Time `json:"kept_at"`
+}
 
 // List defines model for List.
 type List struct {
@@ -2309,7 +2350,10 @@ type Profile struct {
 	Kind      ProfileKind `json:"kind"`
 	Name      string      `json:"name"`
 	Private   bool        `json:"private"`
-	Username  string      `json:"username"`
+
+	// Sharing Who sees each part of the profile page. Everything starts `private`. Kids and guest profiles can't choose `public`.
+	Sharing  ProfileSharing `json:"sharing"`
+	Username string         `json:"username"`
 }
 
 // ProfileKind defines model for Profile.Kind.
@@ -2317,10 +2361,11 @@ type ProfileKind string
 
 // ProfileChanges defines model for ProfileChanges.
 type ProfileChanges struct {
-	InPopular *bool   `json:"in_popular,omitempty"`
-	Name      *string `json:"name,omitempty"`
-	Private   *bool   `json:"private,omitempty"`
-	Username  *string `json:"username,omitempty"`
+	InPopular *bool           `json:"in_popular,omitempty"`
+	Name      *string         `json:"name,omitempty"`
+	Private   *bool           `json:"private,omitempty"`
+	Sharing   *SharingChanges `json:"sharing,omitempty"`
+	Username  *string         `json:"username,omitempty"`
 }
 
 // ProfileChoice defines model for ProfileChoice.
@@ -2338,6 +2383,21 @@ type ProfileExport struct {
 	Profile   Profile       `json:"profile"`
 	Ratings   []Rating      `json:"ratings"`
 	Watchlist []Listing     `json:"watchlist"`
+}
+
+// ProfileSharing Who sees each part of the profile page. Everything starts `private`. Kids and guest profiles can't choose `public`.
+type ProfileSharing struct {
+	// Favourites `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Favourites ListPrivacy `json:"favourites"`
+
+	// Ratings `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Ratings ListPrivacy `json:"ratings"`
+
+	// Recent `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Recent ListPrivacy `json:"recent"`
+
+	// Year `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Year ListPrivacy `json:"year"`
 }
 
 // Rating defines model for Rating.
@@ -2460,6 +2520,21 @@ type Session struct {
 	UserAgent  *string   `json:"user_agent,omitempty"`
 }
 
+// SharingChanges defines model for SharingChanges.
+type SharingChanges struct {
+	// Favourites `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Favourites *ListPrivacy `json:"favourites,omitempty"`
+
+	// Ratings `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Ratings *ListPrivacy `json:"ratings,omitempty"`
+
+	// Recent `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Recent *ListPrivacy `json:"recent,omitempty"`
+
+	// Year `household` lets every profile in the household read it. `public` lets anyone with the link.
+	Year *ListPrivacy `json:"year,omitempty"`
+}
+
 // SignUp defines model for SignUp.
 type SignUp struct {
 	Email string `json:"email"`
@@ -2525,6 +2600,9 @@ type TitleDetail struct {
 
 	// Lists Lists in your household that you can see and that the film or show itself is on, including rule lists that show it now. On a rule list, `item_id` is the title's own ID.
 	Lists *[]TitleInList `json:"lists,omitempty"`
+
+	// OffProfile You keep this film or show off your profile.
+	OffProfile *bool `json:"off_profile,omitempty"`
 
 	// Rating Your own rating, out of 10.
 	Rating *TitleRating `json:"rating,omitempty"`
@@ -2659,13 +2737,45 @@ type UpcomingEntry struct {
 
 // User defines model for User.
 type User struct {
+	// CanFollow You could follow this profile. False for your own household, kids and guests, and when signed out.
+	CanFollow bool `json:"can_follow"`
+
+	// Favourites Films and shows rated 9 or 10, best first, up to 50. Left out when the profile doesn't show them to you.
+	Favourites *[]Item `json:"favourites,omitempty"`
+
+	// Following You follow this profile.
+	Following bool `json:"following"`
+
 	// Lists The profile's lists that you can see.
 	Lists []List `json:"lists"`
 
 	// Name Left out when the profile is private and you're outside its household.
-	Name     *string `json:"name,omitempty"`
-	Private  bool    `json:"private"`
-	Username string  `json:"username"`
+	Name    *string `json:"name,omitempty"`
+	Private bool    `json:"private"`
+
+	// Ratings Up to 20 recent ratings of films and shows, newest first. Left out when the profile doesn't show them to you.
+	Ratings *[]UserRating `json:"ratings,omitempty"`
+
+	// Recent Up to 20 recent plays, newest first. Left out when the profile doesn't show them to you.
+	Recent   *[]UserPlay `json:"recent,omitempty"`
+	Username string      `json:"username"`
+
+	// Years Years with plays, newest first, each readable through getUserYear. Left out when the profile doesn't show its year to you.
+	Years *[]int `json:"years,omitempty"`
+}
+
+// UserPlay defines model for UserPlay.
+type UserPlay struct {
+	// Day The day in the owner's time zone. The time is never shared.
+	Day  openapi_types.Date `json:"day"`
+	Item Item               `json:"item"`
+}
+
+// UserRating defines model for UserRating.
+type UserRating struct {
+	Day    openapi_types.Date `json:"day"`
+	Item   Item               `json:"item"`
+	Rating int                `json:"rating"`
 }
 
 // Verification Either `token` from the link, or `email` and `code` from the email.
@@ -2857,6 +2967,30 @@ type UnfollowListParams struct {
 
 // FollowListParams defines parameters for FollowList.
 type FollowListParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// ListProfileFollowersParams defines parameters for ListProfileFollowers.
+type ListProfileFollowersParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// RemoveFollowerParams defines parameters for RemoveFollower.
+type RemoveFollowerParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// ListFollowingParams defines parameters for ListFollowing.
+type ListFollowingParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// GetFollowingActivityParams defines parameters for GetFollowingActivity.
+type GetFollowingActivityParams struct {
 	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
@@ -3172,6 +3306,24 @@ type GetPopularParams struct {
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
 
+// ListKeptOffProfileParams defines parameters for ListKeptOffProfile.
+type ListKeptOffProfileParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// PutBackOnProfileParams defines parameters for PutBackOnProfile.
+type PutBackOnProfileParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// KeepOffProfileParams defines parameters for KeepOffProfile.
+type KeepOffProfileParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
 // BrowseListsParams defines parameters for BrowseLists.
 type BrowseListsParams struct {
 	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
@@ -3315,8 +3467,26 @@ type GetUserParams struct {
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
 
+// UnfollowUserParams defines parameters for UnfollowUser.
+type UnfollowUserParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// FollowUserParams defines parameters for FollowUser.
+type FollowUserParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
 // GetUserListParams defines parameters for GetUserList.
 type GetUserListParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// GetUserYearParams defines parameters for GetUserYear.
+type GetUserYearParams struct {
 	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
@@ -3546,6 +3716,18 @@ type ServerInterface interface {
 	// FollowList Follow a list
 	// (PUT /v1/followed-lists/{id})
 	FollowList(w http.ResponseWriter, r *http.Request, id Id, params FollowListParams)
+	// ListProfileFollowers Who follows you
+	// (GET /v1/followers)
+	ListProfileFollowers(w http.ResponseWriter, r *http.Request, params ListProfileFollowersParams)
+	// RemoveFollower Stop someone following you
+	// (DELETE /v1/followers/{username})
+	RemoveFollower(w http.ResponseWriter, r *http.Request, username string, params RemoveFollowerParams)
+	// ListFollowing People you follow
+	// (GET /v1/following)
+	ListFollowing(w http.ResponseWriter, r *http.Request, params ListFollowingParams)
+	// GetFollowingActivity What the people you follow have watched and rated
+	// (GET /v1/following/activity)
+	GetFollowingActivity(w http.ResponseWriter, r *http.Request, params GetFollowingActivityParams)
 	// ListHistory Watches, newest first
 	// (GET /v1/history)
 	ListHistory(w http.ResponseWriter, r *http.Request, params ListHistoryParams)
@@ -3678,13 +3860,22 @@ type ServerInterface interface {
 	// GetProfile The profile you're logging to
 	// (GET /v1/profile)
 	GetProfile(w http.ResponseWriter, r *http.Request)
+	// ListKeptOffProfile Films and shows you keep off your profile
+	// (GET /v1/profile/hidden)
+	ListKeptOffProfile(w http.ResponseWriter, r *http.Request, params ListKeptOffProfileParams)
+	// PutBackOnProfile Let a film or show appear on your profile again
+	// (DELETE /v1/profile/hidden/{id})
+	PutBackOnProfile(w http.ResponseWriter, r *http.Request, id Id, params PutBackOnProfileParams)
+	// KeepOffProfile Keep a film or show off your profile
+	// (PUT /v1/profile/hidden/{id})
+	KeepOffProfile(w http.ResponseWriter, r *http.Request, id Id, params KeepOffProfileParams)
 	// AddProfile Add someone to the household
 	// (POST /v1/profiles)
 	AddProfile(w http.ResponseWriter, r *http.Request)
 	// RemoveProfile Remove someone from the household, and their history
 	// (DELETE /v1/profiles/{id})
 	RemoveProfile(w http.ResponseWriter, r *http.Request, id Id)
-	// UpdateProfile Rename a profile, change its username or privacy, or choose whether it counts in Popular on Tethr
+	// UpdateProfile Rename a profile, change its username, privacy or what its page shows, or choose whether it counts in Popular on Tethr
 	// (PATCH /v1/profiles/{id})
 	UpdateProfile(w http.ResponseWriter, r *http.Request, id Id)
 	// BrowseLists Browse public lists
@@ -3759,9 +3950,18 @@ type ServerInterface interface {
 	// GetUser Someone's public page
 	// (GET /v1/users/{username})
 	GetUser(w http.ResponseWriter, r *http.Request, username string, params GetUserParams)
+	// UnfollowUser Stop following someone
+	// (DELETE /v1/users/{username}/follow)
+	UnfollowUser(w http.ResponseWriter, r *http.Request, username string, params UnfollowUserParams)
+	// FollowUser Follow someone
+	// (PUT /v1/users/{username}/follow)
+	FollowUser(w http.ResponseWriter, r *http.Request, username string, params FollowUserParams)
 	// GetUserList One list by its address
 	// (GET /v1/users/{username}/lists/{slug})
 	GetUserList(w http.ResponseWriter, r *http.Request, username string, slug string, params GetUserListParams)
+	// GetUserYear Someone's year of watching
+	// (GET /v1/users/{username}/years/{year})
+	GetUserYear(w http.ResponseWriter, r *http.Request, username string, year int, params GetUserYearParams)
 	// ListWatchlist The watchlist, in order
 	// (GET /v1/watchlist)
 	ListWatchlist(w http.ResponseWriter, r *http.Request, params ListWatchlistParams)
@@ -4588,6 +4788,147 @@ func (siw *ServerInterfaceWrapper) FollowList(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FollowList(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProfileFollowers operation middleware
+func (siw *ServerInterfaceWrapper) ListProfileFollowers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProfileFollowersParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProfileFollowers(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveFollower operation middleware
+func (siw *ServerInterfaceWrapper) RemoveFollower(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveFollowerParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveFollower(w, r, username, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFollowing operation middleware
+func (siw *ServerInterfaceWrapper) ListFollowing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFollowingParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFollowing(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFollowingActivity operation middleware
+func (siw *ServerInterfaceWrapper) GetFollowingActivity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFollowingActivityParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFollowingActivity(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6489,6 +6830,123 @@ func (siw *ServerInterfaceWrapper) GetProfile(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ListKeptOffProfile operation middleware
+func (siw *ServerInterfaceWrapper) ListKeptOffProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKeptOffProfileParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKeptOffProfile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutBackOnProfile operation middleware
+func (siw *ServerInterfaceWrapper) PutBackOnProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutBackOnProfileParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutBackOnProfile(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KeepOffProfile operation middleware
+func (siw *ServerInterfaceWrapper) KeepOffProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KeepOffProfileParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KeepOffProfile(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AddProfile operation middleware
 func (siw *ServerInterfaceWrapper) AddProfile(w http.ResponseWriter, r *http.Request) {
 
@@ -7502,6 +7960,90 @@ func (siw *ServerInterfaceWrapper) GetUser(w http.ResponseWriter, r *http.Reques
 	handler.ServeHTTP(w, r)
 }
 
+// UnfollowUser operation middleware
+func (siw *ServerInterfaceWrapper) UnfollowUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UnfollowUserParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnfollowUser(w, r, username, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowUser operation middleware
+func (siw *ServerInterfaceWrapper) FollowUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FollowUserParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowUser(w, r, username, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetUserList operation middleware
 func (siw *ServerInterfaceWrapper) GetUserList(w http.ResponseWriter, r *http.Request) {
 
@@ -7544,6 +8086,57 @@ func (siw *ServerInterfaceWrapper) GetUserList(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetUserList(w, r, username, slug, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUserYear operation middleware
+func (siw *ServerInterfaceWrapper) GetUserYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUserYearParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUserYear(w, r, username, year, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7915,6 +8508,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/followed-lists/{id}", wrapper.FollowList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/public-lists", wrapper.BrowseLists)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/users/{username}", wrapper.GetUser)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/users/{username}/follow", wrapper.UnfollowUser)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/users/{username}/follow", wrapper.FollowUser)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/users/{username}/years/{year}", wrapper.GetUserYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/following", wrapper.ListFollowing)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/following/activity", wrapper.GetFollowingActivity)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/followers", wrapper.ListProfileFollowers)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/followers/{username}", wrapper.RemoveFollower)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/profile/hidden", wrapper.ListKeptOffProfile)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/profile/hidden/{id}", wrapper.PutBackOnProfile)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/profile/hidden/{id}", wrapper.KeepOffProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/users/{username}/lists/{slug}", wrapper.GetUserList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/activity", wrapper.GetActivity)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/up-next", wrapper.GetUpNext)
@@ -9424,6 +10027,201 @@ func (response FollowList409JSONResponse) VisitFollowListResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProfileFollowersRequestObject struct {
+	Params ListProfileFollowersParams
+}
+
+type ListProfileFollowersResponseObject interface {
+	VisitListProfileFollowersResponse(w http.ResponseWriter) error
+}
+
+type ListProfileFollowers200JSONResponse []Follower
+
+func (response ListProfileFollowers200JSONResponse) VisitListProfileFollowersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProfileFollowers401JSONResponse struct{ ProblemJSONResponse }
+
+func (response ListProfileFollowers401JSONResponse) VisitListProfileFollowersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProfileFollowers404JSONResponse Problem
+
+func (response ListProfileFollowers404JSONResponse) VisitListProfileFollowersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFollowerRequestObject struct {
+	Username string `json:"username"`
+	Params   RemoveFollowerParams
+}
+
+type RemoveFollowerResponseObject interface {
+	VisitRemoveFollowerResponse(w http.ResponseWriter) error
+}
+
+type RemoveFollower204Response struct {
+}
+
+func (response RemoveFollower204Response) VisitRemoveFollowerResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveFollower401JSONResponse struct{ ProblemJSONResponse }
+
+func (response RemoveFollower401JSONResponse) VisitRemoveFollowerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFollower404JSONResponse Problem
+
+func (response RemoveFollower404JSONResponse) VisitRemoveFollowerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollowingRequestObject struct {
+	Params ListFollowingParams
+}
+
+type ListFollowingResponseObject interface {
+	VisitListFollowingResponse(w http.ResponseWriter) error
+}
+
+type ListFollowing200JSONResponse []Follower
+
+func (response ListFollowing200JSONResponse) VisitListFollowingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollowing401JSONResponse struct{ ProblemJSONResponse }
+
+func (response ListFollowing401JSONResponse) VisitListFollowingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFollowing404JSONResponse Problem
+
+func (response ListFollowing404JSONResponse) VisitListFollowingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollowingActivityRequestObject struct {
+	Params GetFollowingActivityParams
+}
+
+type GetFollowingActivityResponseObject interface {
+	VisitGetFollowingActivityResponse(w http.ResponseWriter) error
+}
+
+type GetFollowingActivity200JSONResponse []FollowedActivity
+
+func (response GetFollowingActivity200JSONResponse) VisitGetFollowingActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollowingActivity401JSONResponse struct{ ProblemJSONResponse }
+
+func (response GetFollowingActivity401JSONResponse) VisitGetFollowingActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFollowingActivity404JSONResponse Problem
+
+func (response GetFollowingActivity404JSONResponse) VisitGetFollowingActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -12015,6 +12813,146 @@ func (response GetProfile401JSONResponse) VisitGetProfileResponse(w http.Respons
 	return err
 }
 
+type ListKeptOffProfileRequestObject struct {
+	Params ListKeptOffProfileParams
+}
+
+type ListKeptOffProfileResponseObject interface {
+	VisitListKeptOffProfileResponse(w http.ResponseWriter) error
+}
+
+type ListKeptOffProfile200JSONResponse []KeptOff
+
+func (response ListKeptOffProfile200JSONResponse) VisitListKeptOffProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKeptOffProfile401JSONResponse struct{ ProblemJSONResponse }
+
+func (response ListKeptOffProfile401JSONResponse) VisitListKeptOffProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKeptOffProfile404JSONResponse Problem
+
+func (response ListKeptOffProfile404JSONResponse) VisitListKeptOffProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBackOnProfileRequestObject struct {
+	Id     Id `json:"id"`
+	Params PutBackOnProfileParams
+}
+
+type PutBackOnProfileResponseObject interface {
+	VisitPutBackOnProfileResponse(w http.ResponseWriter) error
+}
+
+type PutBackOnProfile204Response struct {
+}
+
+func (response PutBackOnProfile204Response) VisitPutBackOnProfileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PutBackOnProfile401JSONResponse struct{ ProblemJSONResponse }
+
+func (response PutBackOnProfile401JSONResponse) VisitPutBackOnProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBackOnProfile404JSONResponse Problem
+
+func (response PutBackOnProfile404JSONResponse) VisitPutBackOnProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type KeepOffProfileRequestObject struct {
+	Id     Id `json:"id"`
+	Params KeepOffProfileParams
+}
+
+type KeepOffProfileResponseObject interface {
+	VisitKeepOffProfileResponse(w http.ResponseWriter) error
+}
+
+type KeepOffProfile204Response struct {
+}
+
+func (response KeepOffProfile204Response) VisitKeepOffProfileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type KeepOffProfile401JSONResponse struct{ ProblemJSONResponse }
+
+func (response KeepOffProfile401JSONResponse) VisitKeepOffProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type KeepOffProfile404JSONResponse Problem
+
+func (response KeepOffProfile404JSONResponse) VisitKeepOffProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AddProfileRequestObject struct {
 	Body *AddProfileJSONRequestBody
 }
@@ -13489,6 +14427,124 @@ func (response GetUser404JSONResponse) VisitGetUserResponse(w http.ResponseWrite
 	return err
 }
 
+type UnfollowUserRequestObject struct {
+	Username string `json:"username"`
+	Params   UnfollowUserParams
+}
+
+type UnfollowUserResponseObject interface {
+	VisitUnfollowUserResponse(w http.ResponseWriter) error
+}
+
+type UnfollowUser204Response struct {
+}
+
+func (response UnfollowUser204Response) VisitUnfollowUserResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnfollowUser401JSONResponse struct{ ProblemJSONResponse }
+
+func (response UnfollowUser401JSONResponse) VisitUnfollowUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnfollowUser404JSONResponse Problem
+
+func (response UnfollowUser404JSONResponse) VisitUnfollowUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowUserRequestObject struct {
+	Username string `json:"username"`
+	Params   FollowUserParams
+}
+
+type FollowUserResponseObject interface {
+	VisitFollowUserResponse(w http.ResponseWriter) error
+}
+
+type FollowUser204Response struct {
+}
+
+func (response FollowUser204Response) VisitFollowUserResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type FollowUser401JSONResponse struct{ ProblemJSONResponse }
+
+func (response FollowUser401JSONResponse) VisitFollowUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowUser403JSONResponse Problem
+
+func (response FollowUser403JSONResponse) VisitFollowUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowUser404JSONResponse Problem
+
+func (response FollowUser404JSONResponse) VisitFollowUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowUser409JSONResponse Problem
+
+func (response FollowUser409JSONResponse) VisitFollowUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetUserListRequestObject struct {
 	Username string `json:"username"`
 	Slug     string `json:"slug"`
@@ -13530,6 +14586,72 @@ func (response GetUserList401JSONResponse) VisitGetUserListResponse(w http.Respo
 type GetUserList404JSONResponse Problem
 
 func (response GetUserList404JSONResponse) VisitGetUserListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserYearRequestObject struct {
+	Username string `json:"username"`
+	Year     int    `json:"year"`
+	Params   GetUserYearParams
+}
+
+type GetUserYearResponseObject interface {
+	VisitGetUserYearResponse(w http.ResponseWriter) error
+}
+
+type GetUserYear200JSONResponse Year
+
+func (response GetUserYear200JSONResponse) VisitGetUserYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserYear401JSONResponse struct{ ProblemJSONResponse }
+
+func (response GetUserYear401JSONResponse) VisitGetUserYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserYear403JSONResponse Problem
+
+func (response GetUserYear403JSONResponse) VisitGetUserYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserYear404JSONResponse Problem
+
+func (response GetUserYear404JSONResponse) VisitGetUserYearResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -13855,6 +14977,18 @@ type StrictServerInterface interface {
 	// FollowList Follow a list
 	// (PUT /v1/followed-lists/{id})
 	FollowList(ctx context.Context, request FollowListRequestObject) (FollowListResponseObject, error)
+	// ListProfileFollowers Who follows you
+	// (GET /v1/followers)
+	ListProfileFollowers(ctx context.Context, request ListProfileFollowersRequestObject) (ListProfileFollowersResponseObject, error)
+	// RemoveFollower Stop someone following you
+	// (DELETE /v1/followers/{username})
+	RemoveFollower(ctx context.Context, request RemoveFollowerRequestObject) (RemoveFollowerResponseObject, error)
+	// ListFollowing People you follow
+	// (GET /v1/following)
+	ListFollowing(ctx context.Context, request ListFollowingRequestObject) (ListFollowingResponseObject, error)
+	// GetFollowingActivity What the people you follow have watched and rated
+	// (GET /v1/following/activity)
+	GetFollowingActivity(ctx context.Context, request GetFollowingActivityRequestObject) (GetFollowingActivityResponseObject, error)
 	// ListHistory Watches, newest first
 	// (GET /v1/history)
 	ListHistory(ctx context.Context, request ListHistoryRequestObject) (ListHistoryResponseObject, error)
@@ -13987,13 +15121,22 @@ type StrictServerInterface interface {
 	// GetProfile The profile you're logging to
 	// (GET /v1/profile)
 	GetProfile(ctx context.Context, request GetProfileRequestObject) (GetProfileResponseObject, error)
+	// ListKeptOffProfile Films and shows you keep off your profile
+	// (GET /v1/profile/hidden)
+	ListKeptOffProfile(ctx context.Context, request ListKeptOffProfileRequestObject) (ListKeptOffProfileResponseObject, error)
+	// PutBackOnProfile Let a film or show appear on your profile again
+	// (DELETE /v1/profile/hidden/{id})
+	PutBackOnProfile(ctx context.Context, request PutBackOnProfileRequestObject) (PutBackOnProfileResponseObject, error)
+	// KeepOffProfile Keep a film or show off your profile
+	// (PUT /v1/profile/hidden/{id})
+	KeepOffProfile(ctx context.Context, request KeepOffProfileRequestObject) (KeepOffProfileResponseObject, error)
 	// AddProfile Add someone to the household
 	// (POST /v1/profiles)
 	AddProfile(ctx context.Context, request AddProfileRequestObject) (AddProfileResponseObject, error)
 	// RemoveProfile Remove someone from the household, and their history
 	// (DELETE /v1/profiles/{id})
 	RemoveProfile(ctx context.Context, request RemoveProfileRequestObject) (RemoveProfileResponseObject, error)
-	// UpdateProfile Rename a profile, change its username or privacy, or choose whether it counts in Popular on Tethr
+	// UpdateProfile Rename a profile, change its username, privacy or what its page shows, or choose whether it counts in Popular on Tethr
 	// (PATCH /v1/profiles/{id})
 	UpdateProfile(ctx context.Context, request UpdateProfileRequestObject) (UpdateProfileResponseObject, error)
 	// BrowseLists Browse public lists
@@ -14068,9 +15211,18 @@ type StrictServerInterface interface {
 	// GetUser Someone's public page
 	// (GET /v1/users/{username})
 	GetUser(ctx context.Context, request GetUserRequestObject) (GetUserResponseObject, error)
+	// UnfollowUser Stop following someone
+	// (DELETE /v1/users/{username}/follow)
+	UnfollowUser(ctx context.Context, request UnfollowUserRequestObject) (UnfollowUserResponseObject, error)
+	// FollowUser Follow someone
+	// (PUT /v1/users/{username}/follow)
+	FollowUser(ctx context.Context, request FollowUserRequestObject) (FollowUserResponseObject, error)
 	// GetUserList One list by its address
 	// (GET /v1/users/{username}/lists/{slug})
 	GetUserList(ctx context.Context, request GetUserListRequestObject) (GetUserListResponseObject, error)
+	// GetUserYear Someone's year of watching
+	// (GET /v1/users/{username}/years/{year})
+	GetUserYear(ctx context.Context, request GetUserYearRequestObject) (GetUserYearResponseObject, error)
 	// ListWatchlist The watchlist, in order
 	// (GET /v1/watchlist)
 	ListWatchlist(ctx context.Context, request ListWatchlistRequestObject) (ListWatchlistResponseObject, error)
@@ -14923,6 +16075,111 @@ func (sh *strictHandler) FollowList(w http.ResponseWriter, r *http.Request, id I
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(FollowListResponseObject); ok {
 		if err := validResponse.VisitFollowListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProfileFollowers operation middleware
+func (sh *strictHandler) ListProfileFollowers(w http.ResponseWriter, r *http.Request, params ListProfileFollowersParams) {
+	var request ListProfileFollowersRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProfileFollowers(ctx, request.(ListProfileFollowersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProfileFollowers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProfileFollowersResponseObject); ok {
+		if err := validResponse.VisitListProfileFollowersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveFollower operation middleware
+func (sh *strictHandler) RemoveFollower(w http.ResponseWriter, r *http.Request, username string, params RemoveFollowerParams) {
+	var request RemoveFollowerRequestObject
+
+	request.Username = username
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveFollower(ctx, request.(RemoveFollowerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveFollower")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveFollowerResponseObject); ok {
+		if err := validResponse.VisitRemoveFollowerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFollowing operation middleware
+func (sh *strictHandler) ListFollowing(w http.ResponseWriter, r *http.Request, params ListFollowingParams) {
+	var request ListFollowingRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListFollowing(ctx, request.(ListFollowingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFollowing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFollowingResponseObject); ok {
+		if err := validResponse.VisitListFollowingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFollowingActivity operation middleware
+func (sh *strictHandler) GetFollowingActivity(w http.ResponseWriter, r *http.Request, params GetFollowingActivityParams) {
+	var request GetFollowingActivityRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFollowingActivity(ctx, request.(GetFollowingActivityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFollowingActivity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFollowingActivityResponseObject); ok {
+		if err := validResponse.VisitGetFollowingActivityResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -16208,6 +17465,86 @@ func (sh *strictHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListKeptOffProfile operation middleware
+func (sh *strictHandler) ListKeptOffProfile(w http.ResponseWriter, r *http.Request, params ListKeptOffProfileParams) {
+	var request ListKeptOffProfileRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListKeptOffProfile(ctx, request.(ListKeptOffProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKeptOffProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKeptOffProfileResponseObject); ok {
+		if err := validResponse.VisitListKeptOffProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutBackOnProfile operation middleware
+func (sh *strictHandler) PutBackOnProfile(w http.ResponseWriter, r *http.Request, id Id, params PutBackOnProfileParams) {
+	var request PutBackOnProfileRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutBackOnProfile(ctx, request.(PutBackOnProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutBackOnProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutBackOnProfileResponseObject); ok {
+		if err := validResponse.VisitPutBackOnProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// KeepOffProfile operation middleware
+func (sh *strictHandler) KeepOffProfile(w http.ResponseWriter, r *http.Request, id Id, params KeepOffProfileParams) {
+	var request KeepOffProfileRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.KeepOffProfile(ctx, request.(KeepOffProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "KeepOffProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(KeepOffProfileResponseObject); ok {
+		if err := validResponse.VisitKeepOffProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // AddProfile operation middleware
 func (sh *strictHandler) AddProfile(w http.ResponseWriter, r *http.Request) {
 	var request AddProfileRequestObject
@@ -16954,6 +18291,60 @@ func (sh *strictHandler) GetUser(w http.ResponseWriter, r *http.Request, usernam
 	}
 }
 
+// UnfollowUser operation middleware
+func (sh *strictHandler) UnfollowUser(w http.ResponseWriter, r *http.Request, username string, params UnfollowUserParams) {
+	var request UnfollowUserRequestObject
+
+	request.Username = username
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnfollowUser(ctx, request.(UnfollowUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnfollowUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnfollowUserResponseObject); ok {
+		if err := validResponse.VisitUnfollowUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FollowUser operation middleware
+func (sh *strictHandler) FollowUser(w http.ResponseWriter, r *http.Request, username string, params FollowUserParams) {
+	var request FollowUserRequestObject
+
+	request.Username = username
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.FollowUser(ctx, request.(FollowUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FollowUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FollowUserResponseObject); ok {
+		if err := validResponse.VisitFollowUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetUserList operation middleware
 func (sh *strictHandler) GetUserList(w http.ResponseWriter, r *http.Request, username string, slug string, params GetUserListParams) {
 	var request GetUserListRequestObject
@@ -16975,6 +18366,34 @@ func (sh *strictHandler) GetUserList(w http.ResponseWriter, r *http.Request, use
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetUserListResponseObject); ok {
 		if err := validResponse.VisitGetUserListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUserYear operation middleware
+func (sh *strictHandler) GetUserYear(w http.ResponseWriter, r *http.Request, username string, year int, params GetUserYearParams) {
+	var request GetUserYearRequestObject
+
+	request.Username = username
+	request.Year = year
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetUserYear(ctx, request.(GetUserYearRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUserYear")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUserYearResponseObject); ok {
+		if err := validResponse.VisitGetUserYearResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

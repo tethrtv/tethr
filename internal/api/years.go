@@ -32,7 +32,11 @@ func (s *Server) GetYear(ctx context.Context, req GetYearRequestObject) (GetYear
 	if err != nil {
 		return nil, err
 	}
-	out := GetYear200JSONResponse{
+	return GetYear200JSONResponse(toYear(ctx, y)), nil
+}
+
+func toYear(ctx context.Context, y core.YearInReview) Year {
+	out := Year{
 		Year:               y.Year,
 		Through:            openapi_types.Date{Time: y.Through},
 		Plays:              y.Plays,
@@ -75,7 +79,7 @@ func (s *Server) GetYear(ctx context.Context, req GetYearRequestObject) (GetYear
 			*e.to = &Watch{Id: e.from.ID, WatchedAt: e.from.At, Precision: WatchPrecision(e.from.Precision), Action: WatchAction(e.from.Action), Item: toItem(ctx, e.from.Item)}
 		}
 	}
-	return out, nil
+	return out
 }
 
 func zone(name string) (*time.Location, bool) {

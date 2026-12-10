@@ -332,20 +332,30 @@ type Playback struct {
 }
 
 type Profile struct {
-	ID          int64
-	HouseholdID int64
-	AccountID   *int64
-	Uuid        pgtype.UUID
-	Username    string
-	Name        string
-	Kind        string
-	Hue         int16
-	Private     bool
-	Paused      bool
-	Position    int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	InPopular   bool
+	ID              int64
+	HouseholdID     int64
+	AccountID       *int64
+	Uuid            pgtype.UUID
+	Username        string
+	Name            string
+	Kind            string
+	Hue             int16
+	Private         bool
+	Paused          bool
+	Position        int32
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	InPopular       bool
+	ShareRecent     string
+	ShareRatings    string
+	ShareFavourites string
+	ShareYear       string
+}
+
+type ProfileFollow struct {
+	FollowerID int64
+	ProfileID  int64
+	FollowedAt time.Time
 }
 
 type ProfileShowSetting struct {

@@ -8,7 +8,9 @@ import { EditProfile } from './Home'
 import styles from './Lists.module.css'
 import { goesOutside, ListRow } from './MyLists'
 import own from './Profile.module.css'
+import { FollowButton, People, ProfileSections } from './Social'
 import { Station } from './Station'
+import { TheirYearPage } from './Year'
 
 type Profile = Me['profiles'][number]
 type Tab = 'profile' | 'history' | 'year'
@@ -51,9 +53,11 @@ export function UserPage({ username, profileID }: { username: string; profileID?
         <h1 className={styles.title}>{u.name ?? `@${u.username}`}</h1>
         <p className={styles.lead}>
           {u.name && <span className={styles.code}>@{u.username}. </span>}
-          {u.private ? 'Their profile is private, so you only see the lists they’ve shared.' : 'Lists they’ve shared.'}
+          {u.private ? 'Their profile is private, so you only see what they share.' : 'What they share on Tethr.'}
         </p>
+        {profileID && <FollowButton user={u} profileID={profileID} />}
       </header>
+      <ProfileSections user={u} />
       <SharedLists lists={u.lists} />
     </div>
   )
@@ -65,6 +69,15 @@ export function YourProfile() {
   const [stranger, setStranger] = useState(false)
   const outside = goesOutside(profile.kind)
   const shown = user.data?.lists.filter((l) => (stranger ? l.privacy === 'public' : l.privacy !== 'private'))
+  const sharing = profile.sharing
+  const sections = user.data && {
+    ...user.data,
+    recent: !stranger || sharing.recent === 'public' ? user.data.recent : undefined,
+    ratings: !stranger || sharing.ratings === 'public' ? user.data.ratings : undefined,
+    favourites: !stranger || sharing.favourites === 'public' ? user.data.favourites : undefined,
+    years: !stranger || sharing.year === 'public' ? user.data.years : undefined,
+  }
+  const hidden = Object.values(sharing).filter((v) => v === 'private').length
 
   return (
     <Yours
@@ -86,7 +99,19 @@ export function YourProfile() {
       }
     >
       {(user.isError || user.data === null) && (
-        <p className={styles.quiet}>Tethr couldn’t load your lists. Try again in a moment.</p>
+        <p className={styles.quiet}>Tethr couldn’t load your profile. Try again in a moment.</p>
+      )}
+      {sections && <ProfileSections user={sections} mine />}
+      {!stranger && hidden > 0 && (
+        <p className={own.foot}>
+          {hidden === 4
+            ? 'Your recent plays, ratings, favourites and year are only shown to you.'
+            : 'Some parts of your profile are only shown to you.'}{' '}
+          <Link to="/account/$section" params={{ section: 'privacy' }}>
+            Choose who sees what
+          </Link>
+          .
+        </p>
       )}
       {shown && (
         <SharedLists lists={shown}>
@@ -97,6 +122,7 @@ export function YourProfile() {
           )}
         </SharedLists>
       )}
+      {!stranger && outside && <People profileID={profile.id} />}
     </Yours>
   )
 }
@@ -125,12 +151,26 @@ function SharedLists({
   )
 }
 
+export function TheirYear({ username, year, profileID }: { username: string; year: number; profileID?: number }) {
+  return (
+    <div className={styles.page}>
+      <title>{`@${username} · ${year} · Tethr`}</title>
+      <p>
+        <Link to="/@{$username}" params={{ username }} className={styles.textButton}>
+          @{username}
+        </Link>
+      </p>
+      <TheirYearPage key={`${username}/${year}`} year={year} username={username} profileID={profileID} />
+    </div>
+  )
+}
+
 const seenBy = (p: Profile) =>
   !goesOutside(p.kind)
     ? 'Only your household sees this profile.'
     : p.private
-      ? 'Only your household sees your name. Anyone else sees your username and the lists you share with everyone.'
-      : 'Anyone can see your name and the lists you share with everyone.'
+      ? 'Only your household sees your name. Anyone else sees your username and whatever you share with everyone.'
+      : 'Anyone can see your name and whatever you share with everyone.'
 
 export function Yours({
   tab,

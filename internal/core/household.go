@@ -29,6 +29,7 @@ type ProfileChanges struct {
 	Username  *string
 	Private   *bool
 	InPopular *bool
+	Sharing   SharingChanges
 }
 
 func AddProfile(ctx context.Context, db *pgxpool.Pool, accountID int64, in NewProfile) (store.Profile, error) {
@@ -114,7 +115,13 @@ func UpdateProfile(ctx context.Context, db *pgxpool.Pool, accountID, profileID i
 		if err != nil {
 			return notFound(err)
 		}
-		profile, err = q.UpdateProfile(ctx, store.UpdateProfileParams{ID: profileID, Name: c.Name, Username: c.Username, Private: c.Private, InPopular: c.InPopular})
+		if err := c.Sharing.check(was.Kind); err != nil {
+			return err
+		}
+		profile, err = q.UpdateProfile(ctx, store.UpdateProfileParams{
+			ID: profileID, Name: c.Name, Username: c.Username, Private: c.Private, InPopular: c.InPopular,
+			ShareRecent: c.Sharing.Recent, ShareRatings: c.Sharing.Ratings, ShareFavourites: c.Sharing.Favourites, ShareYear: c.Sharing.Year,
+		})
 		if err != nil || profile.Username == was.Username {
 			return err
 		}

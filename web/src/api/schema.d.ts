@@ -192,7 +192,7 @@ export interface paths {
         delete: operations["removeProfile"];
         options?: never;
         head?: never;
-        /** Rename a profile, change its username or privacy, or choose whether it counts in Popular on Tethr */
+        /** Rename a profile, change its username, privacy or what its page shows, or choose whether it counts in Popular on Tethr */
         patch: operations["updateProfile"];
         trace?: never;
     };
@@ -968,12 +968,174 @@ export interface paths {
         };
         /**
          * Someone's public page
-         * @description A profile's username, its name if the profile is public or in your household, and the lists you can see. Anyone can read it, signed in or not, but kids and guest profiles only see their own household's pages. An old username still finds the profile until someone else takes it, and the page you get back has the current one.
+         * @description A profile's username, its name if the profile is public or in your household, the lists you can see, and whatever else the profile shows you. Recent plays, ratings, favourites and the year each appear only when the profile shares them with you, and never include titles it keeps off its profile. Anyone can read it, signed in or not, but kids and guest profiles only see their own household's pages. An old username still finds the profile until someone else takes it, and the page you get back has the current one.
          */
         get: operations["getUser"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{username}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Follow someone
+         * @description Following never shows you more than the person already shows everyone. Their plays and ratings then appear in the activity from people you follow. You can't follow profiles in your own household, and kids and guest profiles can't follow or be followed outside their household.
+         */
+        put: operations["followUser"];
+        post?: never;
+        /** Stop following someone */
+        delete: operations["unfollowUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{username}/years/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Someone's year of watching
+         * @description The same summary as getting your own year, for a profile that shows its year to you. Days run in the owner's time zone. Titles they keep off their profile are left out, plays carry a date but no time, and `hours` is all zeros.
+         */
+        get: operations["getUserYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People you follow
+         * @description Newest first. Names are left out for private profiles and kids.
+         */
+        get: operations["listFollowing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/following/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the people you follow have watched and rated
+         * @description Plays and ratings from the last 14 days, newest first, up to 60. Only what each person shows everyone is included, and each one has a date but no time.
+         */
+        get: operations["getFollowingActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who follows you
+         * @description Newest first. Names are left out for private profiles and kids.
+         */
+        get: operations["listProfileFollowers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/followers/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop someone following you
+         * @description They aren't told. They can follow you again, so change what your profile shows if you want them to see less.
+         */
+        delete: operations["removeFollower"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/profile/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Films and shows you keep off your profile
+         * @description These never appear in what your profile shows others, in the year others see, or in activity for people who follow you. Newest first.
+         */
+        get: operations["listKeptOffProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/profile/hidden/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a film or show off your profile
+         * @description `id` is a Tethr title ID. Your own history and ratings are untouched.
+         */
+        put: operations["keepOffProfile"];
+        post?: never;
+        /** Let a film or show appear on your profile again */
+        delete: operations["putBackOnProfile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1736,6 +1898,20 @@ export interface components {
             private: boolean;
             /** @description This profile's plays count towards Popular on Tethr. Kids' and guest profiles are never counted. */
             in_popular: boolean;
+            sharing: components["schemas"]["ProfileSharing"];
+        };
+        /** @description Who sees each part of the profile page. Everything starts `private`. Kids and guest profiles can't choose `public`. */
+        ProfileSharing: {
+            recent: components["schemas"]["ListPrivacy"];
+            ratings: components["schemas"]["ListPrivacy"];
+            favourites: components["schemas"]["ListPrivacy"];
+            year: components["schemas"]["ListPrivacy"];
+        };
+        SharingChanges: {
+            recent?: components["schemas"]["ListPrivacy"];
+            ratings?: components["schemas"]["ListPrivacy"];
+            favourites?: components["schemas"]["ListPrivacy"];
+            year?: components["schemas"]["ListPrivacy"];
         };
         Problem: {
             /** @example username_taken */
@@ -1754,6 +1930,7 @@ export interface components {
             username?: string;
             private?: boolean;
             in_popular?: boolean;
+            sharing?: components["schemas"]["SharingChanges"];
         };
         Invites: {
             /** @description Anyone can sign up, so invites aren't needed. */
@@ -2198,6 +2375,49 @@ export interface components {
             private: boolean;
             /** @description The profile's lists that you can see. */
             lists: components["schemas"]["List"][];
+            /** @description Up to 20 recent plays, newest first. Left out when the profile doesn't show them to you. */
+            recent?: components["schemas"]["UserPlay"][];
+            /** @description Up to 20 recent ratings of films and shows, newest first. Left out when the profile doesn't show them to you. */
+            ratings?: components["schemas"]["UserRating"][];
+            /** @description Films and shows rated 9 or 10, best first, up to 50. Left out when the profile doesn't show them to you. */
+            favourites?: components["schemas"]["Item"][];
+            /** @description Years with plays, newest first, each readable through getUserYear. Left out when the profile doesn't show its year to you. */
+            years?: number[];
+            /** @description You follow this profile. */
+            following: boolean;
+            /** @description You could follow this profile. False for your own household, kids and guests, and when signed out. */
+            can_follow: boolean;
+        };
+        UserPlay: {
+            item: components["schemas"]["Item"];
+            /**
+             * Format: date
+             * @description The day in the owner's time zone. The time is never shared.
+             */
+            day: string;
+        };
+        UserRating: {
+            item: components["schemas"]["Item"];
+            rating: number;
+            /** Format: date */
+            day: string;
+        };
+        FollowedActivity: {
+            username: string;
+            /** @description Left out when the profile is private. */
+            name?: string;
+            /** @enum {string} */
+            kind: "play" | "rating";
+            item: components["schemas"]["Item"];
+            /** Format: date */
+            day: string;
+            /** @description Set when `kind` is `rating`. */
+            rating?: number;
+        };
+        KeptOff: {
+            item: components["schemas"]["Item"];
+            /** Format: date-time */
+            kept_at: string;
         };
         NewList: {
             /** @description Up to 100 characters. */
@@ -2600,6 +2820,8 @@ export interface components {
              * @description Set while you're rewatching the show. Only plays after it count towards progress.
              */
             rewatch_from?: string;
+            /** @description You keep this film or show off your profile. */
+            off_profile?: boolean;
         };
         /** @description What Wikidata says about the film or show. Each one is left out when Wikidata doesn't say. */
         TitleFacts: {
@@ -4694,6 +4916,262 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    followUser: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Following */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    unfollowUser: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not following */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getUserYear: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                username: string;
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The year */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Year"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listFollowing: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description People */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follower"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getFollowingActivity: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowedActivity"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listProfileFollowers: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Followers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follower"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    removeFollower: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listKeptOffProfile: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kept off */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeptOff"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    keepOffProfile: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kept off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    putBackOnProfile: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back on your profile */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };

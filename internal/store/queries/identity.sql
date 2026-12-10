@@ -31,6 +31,10 @@ SET name = coalesce(sqlc.narg(name), name),
     username = coalesce(sqlc.narg(username), username),
     private = coalesce(sqlc.narg(private), private),
     in_popular = coalesce(sqlc.narg(in_popular), in_popular),
+    share_recent = coalesce(sqlc.narg(share_recent), share_recent),
+    share_ratings = coalesce(sqlc.narg(share_ratings), share_ratings),
+    share_favourites = coalesce(sqlc.narg(share_favourites), share_favourites),
+    share_year = coalesce(sqlc.narg(share_year), share_year),
     updated_at = now()
 WHERE id = sqlc.arg(id)
 RETURNING *;

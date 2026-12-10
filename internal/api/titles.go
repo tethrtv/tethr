@@ -28,6 +28,13 @@ func (s *Server) GetTitle(ctx context.Context, req GetTitleRequestObject) (GetTi
 	}
 	out := TitleDetail{Type: TitleDetailType(t.Item.Kind()), Title: toItem(ctx, t.Item).Title, Watches: toPlays(t.Watches), Resume: toResume(t.Resume), Facts: toFacts(t.Facts)}
 	out.Rating = toTitleRating(t.Rating)
+	off, err := core.IsOffProfile(ctx, s.DB, c.ProfileID, t.Item.Title.ID)
+	if err != nil {
+		return nil, err
+	}
+	if off {
+		out.OffProfile = &off
+	}
 	if l := t.Listing; l != nil {
 		out.Listing = &TitleListing{Id: l.ID, ListedAt: l.At}
 	}

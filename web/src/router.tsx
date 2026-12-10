@@ -37,7 +37,7 @@ import { TitlePage } from './pages/Title'
 import { Today } from './pages/Today'
 import { Unsubscribe } from './pages/Unsubscribe'
 import { UpNext } from './pages/UpNext'
-import { UserPage, YourProfile, Yours } from './pages/User'
+import { TheirYear, UserPage, YourProfile, Yours } from './pages/User'
 import { Verify } from './pages/Verify'
 import { Watchlist } from './pages/Watchlist'
 import { YearPage } from './pages/Year'
@@ -143,16 +143,32 @@ function YourHistory() {
 
 function YourYear() {
   const { username = '', year = '' } = useParams({ strict: false })
+  const me = useMe()
   const n = Number(year)
   if (!/^\d{4}$/.test(year) || n <= 1900) return <NotFound />
+  if (me.isPending) return null
+  if (me.isError) return <Broken error={me.error} />
+  if (!me.data) {
+    return (
+      <Plain wide>
+        <TheirYear username={username} year={n} />
+      </Plain>
+    )
+  }
   return (
     <Shell>
-      <Mine username={username}>
-        <Yours tab="year">
-          <YearPage key={n} year={n} />
-        </Yours>
-      </Mine>
+      <YearFor username={username} year={n} />
     </Shell>
+  )
+}
+
+function YearFor({ username, year }: { username: string; year: number }) {
+  const { profile } = useWatching()
+  if (username !== profile.username) return <TheirYear username={username} year={year} profileID={profile.id} />
+  return (
+    <Yours tab="year">
+      <YearPage key={year} year={year} />
+    </Yours>
   )
 }
 

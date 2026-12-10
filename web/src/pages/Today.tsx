@@ -6,12 +6,13 @@ import type { components } from '../api/schema'
 import { Cover } from '../components/Cover'
 import { ListCover } from '../components/ListCover'
 import { useWatching } from '../components/Shell'
+import { Rated } from '../components/Stars'
 import { Television } from '../components/Television'
 import { TitleLink } from '../components/TitleLink'
 import { WaitingPlays } from '../components/WaitingPlays'
-import { ago, ep, playedAgo, plural } from '../format'
+import { ago, dayLabel, ep, playedAgo, plural } from '../format'
 import { image, useDetails, useTrending } from '../tmdb'
-import { listParams, ownerName } from './MyLists'
+import { goesOutside, listParams, ownerName } from './MyLists'
 import styles from './Today.module.css'
 import { useSeen, useYear } from './Year'
 
@@ -180,6 +181,8 @@ export function Today() {
         </Block>
       )}
 
+      {goesOutside(profile.kind) && <PeopleYouFollow profileID={profile.id} />}
+
       {year.data && year.data.plays > 0 && recent.data && <Month y={year.data} recent={recent.data} />}
 
       <TopTen profileID={profile.id} />
@@ -289,6 +292,64 @@ function Row({ kind, title, detail }: { kind: 'movie' | 'show'; title: Title; de
         {name}
       </TitleLink>
       <span className={styles.detail}>{detail}</span>
+    </li>
+  )
+}
+
+function PeopleYouFollow({ profileID }: { profileID: number }) {
+  const activity = useQuery({
+    queryKey: ['following-activity', profileID],
+    queryFn: () => load(api.GET('/v1/following/activity', { params: { query: { profile_id: profileID } } })),
+  })
+  if (activity.isError) {
+    return (
+      <Block title="People you follow">
+        <li className={styles.row}>
+          <span className={styles.detail}>Tethr couldn’t load what they’ve watched. Try again in a moment.</span>
+        </li>
+      </Block>
+    )
+  }
+  if (!activity.data?.length) return null
+  return (
+    <Block title="People you follow">
+      {activity.data.slice(0, 6).map((a) => (
+        <Followed
+          key={`${a.username}-${a.kind}-${a.item.title.ids.tethr}-${a.item.episode?.ids.tethr}-${a.day}`}
+          a={a}
+        />
+      ))}
+    </Block>
+  )
+}
+
+function Followed({ a }: { a: components['schemas']['FollowedActivity'] }) {
+  const kind = kindOf(a.item)
+  const meta = useDetails(kind, a.item.title.ids.tmdb)
+  const name = meta?.name ?? a.item.title.name ?? 'Untitled'
+  const who = a.name ?? `@${a.username}`
+  return (
+    <li className={styles.row}>
+      <span className={styles.initial} aria-hidden="true">
+        {who.replace('@', '').slice(0, 1)}
+      </span>
+      <span className={styles.sentence}>
+        <Link to="/@{$username}" params={{ username: a.username }} className={styles.inline}>
+          <strong>{who}</strong>
+        </Link>{' '}
+        {a.kind === 'rating' ? 'rated' : 'watched'}{' '}
+        <TitleLink type={kind} slug={a.item.title.slug} className={styles.inline}>
+          {name}
+        </TitleLink>
+        {a.item.episode ? `, ${ep(a.item.episode.season, a.item.episode.number)}` : ''}
+        {a.kind === 'rating' && a.rating ? (
+          <>
+            {' '}
+            <Rated rating={a.rating} small />
+          </>
+        ) : null}
+      </span>
+      <span className={styles.detail}>{dayLabel(`${a.day}T12:00:00`)}</span>
     </li>
   )
 }

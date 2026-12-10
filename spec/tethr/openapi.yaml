@@ -227,7 +227,7 @@ paths:
   /v1/profiles/{id}:
     patch:
       operationId: updateProfile
-      summary: Rename a profile, change its username or privacy, or choose whether it counts in Popular on Tethr
+      summary: Rename a profile, change its username, privacy or what its page shows, or choose whether it counts in Popular on Tethr
       security:
         - session: []
       parameters:
@@ -1785,7 +1785,7 @@ paths:
     get:
       operationId: getUser
       summary: Someone's public page
-      description: A profile's username, its name if the profile is public or in your household, and the lists you can see. Anyone can read it, signed in or not, but kids and guest profiles only see their own household's pages. An old username still finds the profile until someone else takes it, and the page you get back has the current one.
+      description: A profile's username, its name if the profile is public or in your household, the lists you can see, and whatever else the profile shows you. Recent plays, ratings, favourites and the year each appear only when the profile shares them with you, and never include titles it keeps off its profile. Anyone can read it, signed in or not, but kids and guest profiles only see their own household's pages. An old username still finds the profile until someone else takes it, and the page you get back has the current one.
       security:
         - session: []
         - bearer: []
@@ -1807,6 +1807,234 @@ paths:
         '401':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/users/{username}/follow:
+    put:
+      operationId: followUser
+      summary: Follow someone
+      description: Following never shows you more than the person already shows everyone. Their plays and ratings then appear in the activity from people you follow. You can't follow profiles in your own household, and kids and guest profiles can't follow or be followed outside their household.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Following
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: unfollowUser
+      summary: Stop following someone
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Not following
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/users/{username}/years/{year}:
+    get:
+      operationId: getUserYear
+      summary: Someone's year of watching
+      description: The same summary as getting your own year, for a profile that shows its year to you. Days run in the owner's time zone. Titles they keep off their profile are left out, plays carry a date but no time, and `hours` is all zeros.
+      security:
+        - session: []
+        - bearer: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: year
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The year
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Year'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/following:
+    get:
+      operationId: listFollowing
+      summary: People you follow
+      description: Newest first. Names are left out for private profiles and kids.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: People
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Follower'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/following/activity:
+    get:
+      operationId: getFollowingActivity
+      summary: What the people you follow have watched and rated
+      description: Plays and ratings from the last 14 days, newest first, up to 60. Only what each person shows everyone is included, and each one has a date but no time.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: Activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FollowedActivity'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/followers:
+    get:
+      operationId: listProfileFollowers
+      summary: Who follows you
+      description: Newest first. Names are left out for private profiles and kids.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: Followers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Follower'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/followers/{username}:
+    delete:
+      operationId: removeFollower
+      summary: Stop someone following you
+      description: They aren't told. They can follow you again, so change what your profile shows if you want them to see less.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/profile/hidden:
+    get:
+      operationId: listKeptOffProfile
+      summary: Films and shows you keep off your profile
+      description: These never appear in what your profile shows others, in the year others see, or in activity for people who follow you. Newest first.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: Kept off
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KeptOff'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/profile/hidden/{id}:
+    put:
+      operationId: keepOffProfile
+      summary: Keep a film or show off your profile
+      description: '`id` is a Tethr title ID. Your own history and ratings are untouched.'
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Kept off
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: putBackOnProfile
+      summary: Let a film or show appear on your profile again
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Back on your profile
+        '401':
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
@@ -3066,7 +3294,7 @@ components:
           type: boolean
     Profile:
       type: object
-      required: [id, username, name, kind, private, in_popular]
+      required: [id, username, name, kind, private, in_popular, sharing]
       properties:
         id:
           type: integer
@@ -3083,6 +3311,32 @@ components:
         in_popular:
           type: boolean
           description: This profile's plays count towards Popular on Tethr. Kids' and guest profiles are never counted.
+        sharing:
+          $ref: '#/components/schemas/ProfileSharing'
+    ProfileSharing:
+      type: object
+      description: Who sees each part of the profile page. Everything starts `private`. Kids and guest profiles can't choose `public`.
+      required: [recent, ratings, favourites, year]
+      properties:
+        recent:
+          $ref: '#/components/schemas/ListPrivacy'
+        ratings:
+          $ref: '#/components/schemas/ListPrivacy'
+        favourites:
+          $ref: '#/components/schemas/ListPrivacy'
+        year:
+          $ref: '#/components/schemas/ListPrivacy'
+    SharingChanges:
+      type: object
+      properties:
+        recent:
+          $ref: '#/components/schemas/ListPrivacy'
+        ratings:
+          $ref: '#/components/schemas/ListPrivacy'
+        favourites:
+          $ref: '#/components/schemas/ListPrivacy'
+        year:
+          $ref: '#/components/schemas/ListPrivacy'
     Problem:
       type: object
       required: [code, message]
@@ -3115,6 +3369,8 @@ components:
           type: boolean
         in_popular:
           type: boolean
+        sharing:
+          $ref: '#/components/schemas/SharingChanges'
     Invites:
       type: object
       required: [open, paused, left, invites]
@@ -3792,7 +4048,7 @@ components:
           type: integer
     User:
       type: object
-      required: [username, private, lists]
+      required: [username, private, lists, following, can_follow]
       properties:
         username:
           type: string
@@ -3806,6 +4062,86 @@ components:
           description: The profile's lists that you can see.
           items:
             $ref: '#/components/schemas/List'
+        recent:
+          type: array
+          description: Up to 20 recent plays, newest first. Left out when the profile doesn't show them to you.
+          items:
+            $ref: '#/components/schemas/UserPlay'
+        ratings:
+          type: array
+          description: Up to 20 recent ratings of films and shows, newest first. Left out when the profile doesn't show them to you.
+          items:
+            $ref: '#/components/schemas/UserRating'
+        favourites:
+          type: array
+          description: Films and shows rated 9 or 10, best first, up to 50. Left out when the profile doesn't show them to you.
+          items:
+            $ref: '#/components/schemas/Item'
+        years:
+          type: array
+          description: Years with plays, newest first, each readable through getUserYear. Left out when the profile doesn't show its year to you.
+          items:
+            type: integer
+        following:
+          type: boolean
+          description: You follow this profile.
+        can_follow:
+          type: boolean
+          description: You could follow this profile. False for your own household, kids and guests, and when signed out.
+    UserPlay:
+      type: object
+      required: [item, day]
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+        day:
+          type: string
+          format: date
+          description: The day in the owner's time zone. The time is never shared.
+    UserRating:
+      type: object
+      required: [item, rating, day]
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+        day:
+          type: string
+          format: date
+    FollowedActivity:
+      type: object
+      required: [username, kind, item, day]
+      properties:
+        username:
+          type: string
+        name:
+          type: string
+          description: Left out when the profile is private.
+        kind:
+          type: string
+          enum: [play, rating]
+        item:
+          $ref: '#/components/schemas/Item'
+        day:
+          type: string
+          format: date
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Set when `kind` is `rating`.
+    KeptOff:
+      type: object
+      required: [item, kept_at]
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+        kept_at:
+          type: string
+          format: date-time
     NewList:
       type: object
       required: [name]
@@ -4471,6 +4807,9 @@ components:
           type: string
           format: date-time
           description: Set while you're rewatching the show. Only plays after it count towards progress.
+        off_profile:
+          type: boolean
+          description: You keep this film or show off your profile.
     TitleFacts:
       type: object
       description: What Wikidata says about the film or show. Each one is left out when Wikidata doesn't say.

@@ -25,10 +25,16 @@ type Follower struct {
 }
 
 type PublicProfile struct {
-	Username string
-	Name     string
-	Private  bool
-	Lists    []List
+	Username   string
+	Name       string
+	Private    bool
+	Lists      []List
+	Recent     []Play
+	Ratings    []Rated
+	Favourites []Item
+	Years      []int
+	Following  bool
+	CanFollow  bool
 }
 
 type BrowseQuery struct {
@@ -174,28 +180,33 @@ func BrowseLists(ctx context.Context, db *pgxpool.Pool, viewer int64, query Brow
 
 func ProfilePage(ctx context.Context, db *pgxpool.Pool, viewer int64, username string) (PublicProfile, error) {
 	q := store.New(db)
-	p, err := profileByUsername(ctx, q, username)
+	v, err := viewProfile(ctx, q, viewer, username)
 	if err != nil {
 		return PublicProfile{}, err
 	}
-	home := false
-	if viewer != 0 {
-		v, err := q.ProfileByID(ctx, viewer)
-		if err != nil {
-			return PublicProfile{}, err
-		}
-		home = v.HouseholdID == p.HouseholdID
-		if !home && !goesOutside(v.Kind) {
-			return PublicProfile{}, ErrOutsideHousehold
-		}
-	}
+	p := v.profile
 	lists, err := visibleLists(ctx, q, viewer, store.VisibleListsParams{Owner: &p.ID})
 	if err != nil {
 		return PublicProfile{}, err
 	}
 	out := PublicProfile{Username: p.Username, Private: p.Private, Lists: lists}
-	if home || !p.Private && p.Kind != "kids" {
+	if v.home || !p.Private && p.Kind != "kids" {
 		out.Name = p.Name
+	}
+	if err := addSections(ctx, q, viewer, v, &out); err != nil {
+		return PublicProfile{}, err
+	}
+	if viewer != 0 {
+		err := canFollow(ctx, q, viewer, p)
+		switch {
+		case err == nil:
+			out.CanFollow = true
+		case !errors.Is(err, ErrFollowYourself) && !errors.Is(err, ErrOutsideHousehold):
+			return PublicProfile{}, err
+		}
+		if out.Following, err = q.FollowsProfile(ctx, store.FollowsProfileParams{FollowerID: viewer, ProfileID: p.ID}); err != nil {
+			return PublicProfile{}, err
+		}
 	}
 	return out, nil
 }

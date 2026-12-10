@@ -56,6 +56,10 @@ export function useSeen<T extends Element>() {
 
 const Seen = createContext(false)
 
+const you = { they: 'you', They: 'You', their: 'your', Their: 'Your', theyve: 'you’ve', theyd: 'you’d' }
+const them = { they: 'they', They: 'They', their: 'their', Their: 'Their', theyve: 'they’ve', theyd: 'they’d' }
+const Who = createContext(you)
+
 function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   const [ref, seen] = useSeen<HTMLElement>()
   return (
@@ -110,9 +114,41 @@ export function useYear(profileID: number, year: number) {
   })
 }
 
+function useTheirYear(username: string, year: number, profileID?: number) {
+  return useQuery({
+    queryKey: ['their-year', username, profileID ?? 0, year],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/v1/users/{username}/years/{year}', {
+        params: { path: { username, year }, query: profileID ? { profile_id: profileID } : {} },
+      })
+      if (response.status === 404) return null
+      if (response.status === 403) return 'hidden' as const
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 export function YearPage({ year }: { year: number }) {
   const { profile } = useWatching()
-  const summary = useYear(profile.id, year)
+  return <YearView summary={useYear(profile.id, year)} year={year} username={profile.username} w={you} />
+}
+
+export function TheirYearPage({ year, username, profileID }: { year: number; username: string; profileID?: number }) {
+  return <YearView summary={useTheirYear(username, year, profileID)} year={year} username={username} w={them} />
+}
+
+function YearView({
+  summary,
+  year,
+  username,
+  w,
+}: {
+  summary: { isPending: boolean; isError: boolean; data?: Summary | null | 'hidden' }
+  year: number
+  username: string
+  w: typeof you
+}) {
   const current = year === new Date().getFullYear()
   const heading = current ? `${year} so far` : String(year)
 
@@ -120,7 +156,7 @@ export function YearPage({ year }: { year: number }) {
     return (
       <div className={styles.page}>
         <h2 className={styles.title}>{heading}</h2>
-        <p className={styles.lead}>Adding up your year…</p>
+        <p className={styles.lead}>Adding up {w.their} year…</p>
       </div>
     )
   }
@@ -129,6 +165,14 @@ export function YearPage({ year }: { year: number }) {
       <div className={styles.page}>
         <h2 className={styles.title}>{heading}</h2>
         <p className={styles.lead}>Tethr couldn’t add up this year. Try again in a moment.</p>
+      </div>
+    )
+  }
+  if (summary.data === 'hidden') {
+    return (
+      <div className={styles.page}>
+        <h2 className={styles.title}>{heading}</h2>
+        <p className={styles.lead}>Their year isn’t shown to you.</p>
       </div>
     )
   }
@@ -144,84 +188,86 @@ export function YearPage({ year }: { year: number }) {
   const others = y.years.filter((n) => n !== year)
 
   return (
-    <div className={styles.page}>
-      <title>{`${heading} · Tethr`}</title>
-      <header className={styles.head}>
-        <h2 className={styles.title}>{heading}</h2>
-        <Lead y={y} current={current} />
-        {others.length > 0 && (
-          <p className={styles.years}>
-            <span className={styles.faint}>Other years</span>
-            {others.map((n) => (
-              <Link
-                key={n}
-                to="/@{$username}/$year"
-                params={{ username: profile.username, year: String(n) }}
-                className={styles.yearLink}
-              >
-                {n}
-              </Link>
-            ))}
-          </p>
+    <Who.Provider value={w}>
+      <div className={styles.page}>
+        <title>{`${heading} · Tethr`}</title>
+        <header className={styles.head}>
+          <h2 className={styles.title}>{heading}</h2>
+          <Lead y={y} current={current} />
+          {others.length > 0 && (
+            <p className={styles.years}>
+              <span className={styles.faint}>Other years</span>
+              {others.map((n) => (
+                <Link
+                  key={n}
+                  to="/@{$username}/$year"
+                  params={{ username, year: String(n) }}
+                  className={styles.yearLink}
+                >
+                  {n}
+                </Link>
+              ))}
+            </p>
+          )}
+        </header>
+
+        {y.plays > 0 && (
+          <>
+            <Section title="The year on one page">
+              <p className={styles.small}>Each square is a day. The brighter it is, the longer {w.they} watched.</p>
+              <Planner y={y} />
+            </Section>
+
+            <Section title={`Everything ${w.they} watched`} className={styles.wallSection}>
+              <Wall y={y} />
+            </Section>
+
+            {(y.first || y.latest) && (
+              <Section title="On the box">
+                <div className={styles.tellies}>
+                  {y.first && <Telly watch={y.first} label={current ? 'First this year' : `First of ${year}`} />}
+                  {y.latest && y.latest.id !== y.first?.id && (
+                    <Telly watch={y.latest} label={current ? 'Most recent' : `Last of ${year}`} />
+                  )}
+                </div>
+              </Section>
+            )}
+
+            <div className={styles.columns}>
+              {y.shows.length > 0 && (
+                <Section title="Most watched">
+                  <TopShows shows={y.shows.slice(0, 10)} />
+                </Section>
+              )}
+              {y.hours.some((n) => n > 0) && (
+                <Section title={`When ${w.they} press play`}>
+                  <Hours hours={y.hours} />
+                </Section>
+              )}
+            </div>
+
+            <div className={styles.columns}>
+              {y.busiest && (
+                <Section title="Biggest day">
+                  <Busiest day={y.busiest} timed={timed(y)} />
+                </Section>
+              )}
+              {y.run.days > 1 && y.run.from && (
+                <Section title="Longest run">
+                  <Run days={y.run.days} from={y.run.from} />
+                </Section>
+              )}
+            </div>
+
+            {y.film_plays.length > 0 && (
+              <Section title="Films, in order">
+                <Films films={y.film_plays} />
+              </Section>
+            )}
+          </>
         )}
-      </header>
-
-      {y.plays > 0 && (
-        <>
-          <Section title="The year on one page">
-            <p className={styles.small}>Each square is a day. The brighter it is, the longer you watched.</p>
-            <Planner y={y} />
-          </Section>
-
-          <Section title="Everything you watched" className={styles.wallSection}>
-            <Wall y={y} />
-          </Section>
-
-          {(y.first || y.latest) && (
-            <Section title="On the box">
-              <div className={styles.tellies}>
-                {y.first && <Telly watch={y.first} label={current ? 'First this year' : `First of ${year}`} />}
-                {y.latest && y.latest.id !== y.first?.id && (
-                  <Telly watch={y.latest} label={current ? 'Most recent' : `Last of ${year}`} />
-                )}
-              </div>
-            </Section>
-          )}
-
-          <div className={styles.columns}>
-            {y.shows.length > 0 && (
-              <Section title="Most watched">
-                <TopShows shows={y.shows.slice(0, 10)} />
-              </Section>
-            )}
-            {y.hours.some((n) => n > 0) && (
-              <Section title="When you press play">
-                <Hours hours={y.hours} />
-              </Section>
-            )}
-          </div>
-
-          <div className={styles.columns}>
-            {y.busiest && (
-              <Section title="Biggest day">
-                <Busiest day={y.busiest} timed={timed(y)} />
-              </Section>
-            )}
-            {y.run.days > 1 && y.run.from && (
-              <Section title="Longest run">
-                <Run days={y.run.days} from={y.run.from} />
-              </Section>
-            )}
-          </div>
-
-          {y.film_plays.length > 0 && (
-            <Section title="Films, in order">
-              <Films films={y.film_plays} />
-            </Section>
-          )}
-        </>
-      )}
-    </div>
+      </div>
+    </Who.Provider>
   )
 }
 
@@ -239,11 +285,12 @@ function both(a: string | false, b: string | false) {
 const timed = (y: Summary) => y.minutes > 0 && y.plays_without_length * 2 <= y.plays
 
 function Lead({ y, current }: { y: Summary; current: boolean }) {
+  const w = useContext(Who)
   if (y.plays === 0) {
     return (
       <p className={styles.lead}>
-        {current ? 'Nothing played yet this year.' : `Nothing was played in ${y.year}.`} Everything your apps log, and
-        anything you import, adds up here.
+        {current ? 'Nothing played yet this year.' : `Nothing was played in ${y.year}.`}
+        {w === you && ' Everything your apps log, and anything you import, adds up here.'}
       </p>
     )
   }
@@ -251,7 +298,7 @@ function Lead({ y, current }: { y: Summary; current: boolean }) {
   const active = y.days.filter((d) => d.plays > 0).length
   return (
     <p className={styles.lead}>
-      {current ? 'Since 1 January you’ve watched' : `In ${y.year} you watched`}{' '}
+      {current ? `Since 1 January ${w.theyve} watched` : `In ${y.year} ${w.they} watched`}{' '}
       {timed(y) && (
         <>
           about{' '}
@@ -266,19 +313,19 @@ function Lead({ y, current }: { y: Summary; current: boolean }) {
       {y.days.length} days.{' '}
       {y.new_shows > 0 && (
         <>
-          You started <strong>{plural(y.new_shows, 'new show')}</strong>
+          {w.They} started <strong>{plural(y.new_shows, 'new show')}</strong>
           {y.rewatched > 0 ? ' and went back to ' : '. '}
         </>
       )}
       {y.rewatched > 0 && (
         <>
-          {y.new_shows > 0 ? '' : 'You went back to '}
-          {plural(y.rewatched, 'thing')} you’d seen before.{' '}
+          {y.new_shows > 0 ? '' : `${w.They} went back to `}
+          {plural(y.rewatched, 'thing')} {w.theyd} seen before.{' '}
         </>
       )}
       {y.run.days > 1 && (
         <>
-          Your longest run was <strong>{y.run.days} days</strong> in a row.
+          {w.Their} longest run was <strong>{y.run.days} days</strong> in a row.
         </>
       )}
     </p>
@@ -363,6 +410,7 @@ function Planner({ y }: { y: Summary }) {
 type Tile = { title: Title; kind: 'movie' | 'show'; note: string }
 
 function Wall({ y }: { y: Summary }) {
+  const w = useContext(Who)
   const tiles: Tile[] = y.shows.map((s) => ({
     title: s.show,
     kind: 'show',
@@ -381,7 +429,7 @@ function Wall({ y }: { y: Summary }) {
       <p className={styles.small}>
         {both(y.shows.length > 0 && plural(y.shows.length, 'show'), films.size > 0 && plural(films.size, 'film'))}
         {y.shows.length > 0 && films.size > 0
-          ? ': the shows you played most, then the films in the order you saw them.'
+          ? `: the shows ${w.they} played most, then the films in the order ${w.they} saw them.`
           : '.'}
       </p>
       <ul className={styles.wall}>
@@ -523,6 +571,7 @@ function Hours({ hours }: { hours: number[] }) {
 }
 
 function Busiest({ day, timed }: { day: NonNullable<Summary['busiest']>; timed: boolean }) {
+  const w = useContext(Who)
   const item = day.item
   const kind = kindOf(item)
   const meta = useDetails(kind, item.title.ids.tmdb)
@@ -538,7 +587,7 @@ function Busiest({ day, timed }: { day: NonNullable<Summary['busiest']>; timed: 
       </div>
       <p className={styles.busiestText}>
         <strong>{dayName(day.date, { weekday: 'long', day: 'numeric', month: 'long' })}.</strong>{' '}
-        {kind === 'movie' ? 'You watched ' : `You played ${plural(day.item_plays, 'episode')} of `}
+        {kind === 'movie' ? `${w.They} watched ` : `${w.They} played ${plural(day.item_plays, 'episode')} of `}
         <TitleLink type={kind} slug={item.title.slug} className={styles.inlineLink}>
           {name}
         </TitleLink>
