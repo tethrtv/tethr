@@ -66,6 +66,10 @@ type YearInReview struct {
 }
 
 func Year(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, loc *time.Location, now time.Time) (YearInReview, error) {
+	return yearOf(ctx, db, profileID, year, loc, now, nil, false)
+}
+
+func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, loc *time.Location, now time.Time, skip map[int64]bool, kids bool) (YearInReview, error) {
 	start := time.Date(year, 1, 1, 0, 0, 0, 0, loc)
 	end := time.Date(year+1, 1, 1, 0, 0, 0, 0, loc)
 	if year < 1900 || start.After(now) {
@@ -91,6 +95,25 @@ func Year(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, loc 
 	plays, err := q.YearPlays(ctx, store.YearPlaysParams{ProfileID: profileID, StartAt: start.AddDate(0, 0, -1), EndAt: end.AddDate(0, 0, 1)})
 	if err != nil {
 		return y, err
+	}
+	if kids && len(plays) > 0 {
+		ids := make([]int64, 0, len(plays))
+		for _, p := range plays {
+			ids = append(ids, p.TitleID)
+		}
+		adult, err := q.AdultTitleIDs(ctx, ids)
+		if err != nil {
+			return y, err
+		}
+		if skip == nil {
+			skip = map[int64]bool{}
+		}
+		for _, id := range adult {
+			skip[id] = true
+		}
+	}
+	if len(skip) > 0 {
+		plays = slices.DeleteFunc(plays, func(p store.YearPlaysRow) bool { return skip[p.TitleID] })
 	}
 	var titleIDs, episodeIDs []int64
 	for _, p := range plays {

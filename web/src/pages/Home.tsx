@@ -15,6 +15,7 @@ import layout from './Account.module.css'
 import styles from './Home.module.css'
 import { ImportSection } from './Import'
 import { goesOutside } from './MyLists'
+import { ProfilePrivacy } from './Social'
 
 type Profile = components['schemas']['Profile']
 type Connection = components['schemas']['Connection']
@@ -24,6 +25,7 @@ const when = (iso?: string) =>
 
 const sections = [
   { key: 'household', label: 'Household' },
+  { key: 'privacy', label: 'Profile and privacy' },
   { key: 'import', label: 'Import and export' },
   { key: 'apps', label: 'Connected apps' },
   { key: 'email', label: 'Weekly email' },
@@ -35,12 +37,16 @@ export type AccountSection = (typeof sections)[number]['key']
 
 export const isAccountSection = (s: string): s is AccountSection => sections.some((x) => x.key === s)
 
-const groups: AccountSection[][] = [['household'], ['import', 'apps'], ['email', 'signing-in', 'delete']]
+const groups: AccountSection[][] = [
+  ['household', 'privacy'],
+  ['import', 'apps'],
+  ['email', 'signing-in', 'delete'],
+]
 
 export function Home({ section }: { section?: AccountSection }) {
   const navigate = useNavigate()
   const queries = useQueryClient()
-  const { me } = useWatching()
+  const { me, profile } = useWatching()
   const connections = useQuery({
     queryKey: ['connections'],
     queryFn: async () => (await api.GET('/v1/connections')).data ?? [],
@@ -108,6 +114,7 @@ export function Home({ section }: { section?: AccountSection }) {
             <YourData />
           </>
         )}
+        {shown === 'privacy' && <ProfilePrivacy profile={profile} />}
         {shown === 'apps' && <ConnectedApps />}
         {shown === 'email' && <WeeklyEmail me={me} />}
         {shown === 'signing-in' && <SigningIn />}

@@ -45,13 +45,17 @@ func (s *Server) UpdateProfile(ctx context.Context, req UpdateProfileRequestObje
 	if !ok {
 		return UpdateProfile401JSONResponse(notSignedIn), err
 	}
-	changes := core.ProfileChanges{Name: req.Body.Name, Username: req.Body.Username, Private: req.Body.Private, InPopular: req.Body.InPopular}
+	changes := core.ProfileChanges{Name: req.Body.Name, Username: req.Body.Username, Private: req.Body.Private, InPopular: req.Body.InPopular, Sharing: sharingChanges(req.Body.Sharing)}
 	profile, err := core.UpdateProfile(ctx, s.DB, accountID, req.Id, changes)
 	switch {
 	case errors.Is(err, core.ErrNotFound):
 		return UpdateProfile404JSONResponse(problem("not_found", "There’s no profile with that ID in your household.")), nil
 	case errors.Is(err, core.ErrUsernameTaken):
 		return UpdateProfile409JSONResponse(usernameTaken), nil
+	case errors.Is(err, core.ErrInvalidSharing):
+		return UpdateProfile400JSONResponse{problem("invalid_sharing", "Choose private, household or public.")}, nil
+	case errors.Is(err, core.ErrSharingOutside):
+		return UpdateProfile400JSONResponse{problem("outside_household", "Kids and guest profiles can only share with their household.")}, nil
 	case err != nil:
 		if p, ok := inputProblem(err); ok {
 			return UpdateProfile400JSONResponse{p}, nil

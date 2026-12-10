@@ -908,6 +908,16 @@ function Yours({ detail: d, name, profileID }: { detail: Detail; name: string; p
     },
     onSuccess: refresh,
   })
+  const keepOff = useMutation({
+    mutationFn: async () => {
+      const path = { id: d.title.ids.tethr ?? 0 }
+      const { error } = d.off_profile
+        ? await api.DELETE('/v1/profile/hidden/{id}', { params: { ...params, path } })
+        : await api.PUT('/v1/profile/hidden/{id}', { params: { ...params, path } })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
 
   return (
     <div className={styles.yours}>
@@ -930,7 +940,19 @@ function Yours({ detail: d, name, profileID }: { detail: Detail; name: string; p
         )}
       </p>
       <OnLists detail={d} profileID={profileID} />
+      <p className={lists.small}>
+        {d.off_profile && <>Kept off your profile. </>}
+        <button
+          type="button"
+          className={lists.textButton}
+          onClick={() => keepOff.mutate()}
+          disabled={keepOff.isPending}
+        >
+          {d.off_profile ? 'Let it show again' : 'Keep off my profile'}
+        </button>
+      </p>
       {list.isError && <p className={lists.error}>{problemMessage(list.error)}</p>}
+      {keepOff.isError && <p className={lists.error}>{problemMessage(keepOff.error)}</p>}
     </div>
   )
 }

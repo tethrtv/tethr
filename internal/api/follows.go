@@ -145,10 +145,11 @@ func (s *Server) GetUser(ctx context.Context, req GetUserRequestObject) (GetUser
 	case err != nil:
 		return nil, err
 	}
-	out := GetUser200JSONResponse{Username: page.Username, Name: optionalString(page.Name), Private: page.Private, Lists: make([]List, 0, len(page.Lists))}
+	out := GetUser200JSONResponse{Username: page.Username, Name: optionalString(page.Name), Private: page.Private, Lists: make([]List, 0, len(page.Lists)), Following: page.Following, CanFollow: page.CanFollow}
 	for _, l := range page.Lists {
 		out.Lists = append(out.Lists, s.toList(ctx, l))
 	}
+	s.addSections(ctx, page, &out)
 	return out, nil
 }
 

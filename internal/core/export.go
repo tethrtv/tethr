@@ -21,7 +21,7 @@ const (
 	exportsPerDay   = 2
 )
 
-var hiddenSections = []string{"calendar", "progress_watched", "progress_watched_reset", "progress_collected", "recommendations", "comments", "dropped"}
+var hiddenSections = []string{"calendar", "progress_watched", "progress_watched_reset", "progress_collected", "recommendations", "comments", "dropped", "profile"}
 
 type ExportStart struct {
 	AccountID int64
