@@ -8,7 +8,7 @@ import { useWatching } from '../components/Shell'
 import { TitleLink } from '../components/TitleLink'
 import { WaitingPlays } from '../components/WaitingPlays'
 import { useLogWatch } from '../components/WatchDate'
-import { ago, date, ep, plural } from '../format'
+import { ago, date, ep, lastWatched, plural } from '../format'
 import { useNear } from '../near'
 import { useDetails, useEpisode } from '../tmdb'
 import styles from './Lists.module.css'
@@ -248,7 +248,7 @@ function Next({ entry: e, profileID }: { entry: Entry; profileID: number }) {
       </div>
       <div className={styles.meta}>
         {e.next.first_aired && <span className={styles.code}>Aired {date(e.next.first_aired)}</span>}
-        <span className={styles.faint}>Last watched {ago(e.last_watched_at)}</span>
+        <span className={styles.faint}>{lastWatched(e.last_watched_at)}</span>
       </div>
     </li>
   )
@@ -333,9 +333,7 @@ function ListNext({ entry: e, profileID }: { entry: ListEntry; profileID: number
         </span>
       </div>
       <div className={styles.meta}>
-        <span className={styles.faint}>
-          {e.last_watched_at ? `Last watched ${ago(e.last_watched_at)}` : 'Not started'}
-        </span>
+        <span className={styles.faint}>{e.last_watched_at ? lastWatched(e.last_watched_at) : 'Not started'}</span>
       </div>
     </li>
   )

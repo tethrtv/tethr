@@ -285,18 +285,32 @@ func findEpisode(ctx context.Context, q *store.Queries, ref Ref, create bool) (s
 	if err != nil {
 		return store.Episode{}, err
 	}
+	ordered := false
 	if ref.OrderedFor != 0 {
 		_, err := q.ShowOrder(ctx, store.ShowOrderParams{ProfileID: ref.OrderedFor, ShowID: show.ID})
-		if err == nil {
+		switch {
+		case err == nil:
 			e, err := q.EpisodeInOrder(ctx, store.EpisodeInOrderParams{ProfileID: ref.OrderedFor, ShowID: show.ID, SeasonNumber: *ref.Season, EpisodeNumber: *ref.Number})
-			return e.Episode, err
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return e.Episode, err
+			}
+			ordered = true
+		case !errors.Is(err, pgx.ErrNoRows):
 			return store.Episode{}, err
 		}
 	}
 	e, err := q.EpisodeByNumber(ctx, store.EpisodeByNumberParams{ShowID: show.ID, SeasonNumber: *ref.Season, EpisodeNumber: *ref.Number})
-	if !errors.Is(err, pgx.ErrNoRows) || !create {
+	if err == nil && ordered {
+		// TMDB's orders lag behind new episodes, so aired numbers stand in, but never for an episode the order places elsewhere.
+		elsewhere, err := q.EpisodeOrderNumbers(ctx, store.EpisodeOrderNumbersParams{ProfileID: ref.OrderedFor, EpisodeIds: []int64{e.ID}})
+		if err != nil {
+			return store.Episode{}, err
+		}
+		if len(elsewhere) > 0 {
+			return store.Episode{}, pgx.ErrNoRows
+		}
+	}
+	if !errors.Is(err, pgx.ErrNoRows) || !create || ordered {
 		return e, err
 	}
 	e, err = q.CreateEpisode(ctx, store.CreateEpisodeParams{

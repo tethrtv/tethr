@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -502,5 +504,121 @@ func TestOnePlayWhenTwoAppsReportAtOnce(t *testing.T) {
 	}
 	if got, err := ScrobbleStop(ctx, db, caller, Scrobble{Ref: passedOn, Progress: 97}); err != nil || got.Action != "scrobble" {
 		t.Errorf("an old play passed on just now shouldn't block a new one = %+v, %v", got, err)
+	}
+}
+
+func TestWholeShowsAndSeasonsInHistory(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, _, _ := connectedProfile(t, db)
+	show, err := LookUp(ctx, db, "show", IDs{TMDB: 1396}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveOutline(ctx, db, show[0].Title.ID, []OutlineEpisode{
+		{TMDBID: 100, Season: 0, Number: 1, FirstAired: aired(90)},
+		{TMDBID: 101, Season: 1, Number: 1, FirstAired: aired(80)},
+		{TMDBID: 102, Season: 1, Number: 2, FirstAired: aired(70)},
+		{TMDBID: 201, Season: 2, Number: 1, FirstAired: aired(10)},
+		{TMDBID: 202, Season: 2, Number: 2, FirstAired: aired(-7)},
+		{TMDBID: 203, Season: 2, Number: 3},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	played := func() []string {
+		t.Helper()
+		entries, _, err := History(ctx, db, caller.ProfileID, HistoryFilter{}, Page{Page: 1, Limit: 50})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, e := range entries {
+			out = append(out, fmt.Sprintf("%dx%d", e.Item.Episode.SeasonNumber, e.Item.Episode.EpisodeNumber))
+		}
+		slices.Sort(out)
+		return out
+	}
+
+	one := int32(1)
+	got, err := AddHistory(ctx, db, caller, []Watch{{Ref: Ref{Kind: "season", Show: IDs{TMDB: 1396}, Season: &one}, At: time.Now().Add(-time.Hour)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Added.Episodes != 2 || len(got.NotFound) != 0 {
+		t.Errorf("season 1 = %+v, want 2 episodes added", got)
+	}
+	if p := played(); !slices.Equal(p, []string{"1x1", "1x2"}) {
+		t.Errorf("after season 1, history = %v", p)
+	}
+
+	got, err = AddHistory(ctx, db, caller, []Watch{{Ref: Ref{Kind: "show", IDs: IDs{TMDB: 1396}}, At: time.Now()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Added.Episodes != 3 || len(got.NotFound) != 0 {
+		t.Errorf("whole show = %+v, want 3 episodes added (aired, no specials)", got)
+	}
+	if p := played(); !slices.Equal(p, []string{"1x1", "1x1", "1x2", "1x2", "2x1"}) {
+		t.Errorf("after the whole show, history = %v", p)
+	}
+
+	for range 2 {
+		got, err = AddHistory(ctx, db, caller, []Watch{{Ref: Ref{Kind: "show", IDs: IDs{TMDB: 1396}}, Released: true}})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got.Added.Episodes != 0 || got.Existing.Episodes != 3 {
+		t.Errorf("the whole show on release dates a second time = %+v, want 3 already there", got)
+	}
+
+	nine := int32(9)
+	got, err = AddHistory(ctx, db, caller, []Watch{
+		{Ref: Ref{Kind: "season", Show: IDs{TMDB: 1396}, Season: &nine}, At: time.Now()},
+		{Ref: Ref{Kind: "show", IDs: IDs{TMDB: 99999}}, At: time.Now()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Added.Episodes != 0 || len(got.NotFound) != 2 {
+		t.Errorf("unknown season and show = %+v, want both not found", got)
+	}
+}
+
+func TestNowWatchingUsesTheRuntime(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, _, _ := connectedProfile(t, db)
+	expiresIn := func(ref Ref, duration *float64) time.Duration {
+		t.Helper()
+		if _, err := ScrobbleStart(ctx, db, caller, Scrobble{Ref: ref, Duration: duration}); err != nil {
+			t.Fatal(err)
+		}
+		var expires time.Time
+		if err := db.QueryRow(ctx, "SELECT expires_at FROM watching WHERE profile_id = $1", caller.ProfileID).Scan(&expires); err != nil {
+			t.Fatal(err)
+		}
+		return time.Until(expires).Round(time.Minute)
+	}
+	if got := expiresIn(episode(1, 1), nil); got != 90*time.Minute {
+		t.Errorf("an episode with no runtime known = %v, want 90m", got)
+	}
+	if _, err := db.Exec(ctx, "UPDATE titles SET runtime_minutes = 45 WHERE tmdb_id = 1396 AND kind = 'show'"); err != nil {
+		t.Fatal(err)
+	}
+	if got := expiresIn(episode(1, 2), nil); got != 45*time.Minute {
+		t.Errorf("an episode of a 45 minute show = %v, want 45m", got)
+	}
+	if got := expiresIn(episode(1, 3), ptr(1500.0)); got != 25*time.Minute {
+		t.Errorf("the player's own duration = %v, want 25m", got)
+	}
+	if _, err := LookUp(ctx, db, "movie", inception().IDs, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE titles SET runtime_minutes = 148 WHERE tmdb_id = 27205 AND kind = 'movie'"); err != nil {
+		t.Fatal(err)
+	}
+	if got := expiresIn(inception(), nil); got != 148*time.Minute {
+		t.Errorf("a 148 minute film = %v, want 148m", got)
 	}
 }

@@ -243,7 +243,7 @@ func stoppedShows(ctx context.Context, q *store.Queries, profileID int64, now ti
 		if p.Next == nil || p.LastWatchedAt == nil {
 			continue
 		}
-		if hiddenShows[id] || now.Sub(*p.LastWatchedAt) >= stoppedAfter {
+		if hiddenShows[id] || p.LastWatchedAt.After(UnknownDate) && now.Sub(*p.LastWatchedAt) >= stoppedAfter {
 			items = append(items, autoItem{titleID: id, at: *p.LastWatchedAt})
 		}
 	}
@@ -276,7 +276,7 @@ func dueRewatch(ctx context.Context, q *store.Queries, profileID int64, now time
 	var items []autoItem
 	for _, r := range ratings {
 		at, ok := last[r.TitleID]
-		if r.SeasonID == nil && r.EpisodeID == nil && ok && now.Sub(at) >= rewatchAfter {
+		if r.SeasonID == nil && r.EpisodeID == nil && ok && at.After(UnknownDate) && now.Sub(at) >= rewatchAfter {
 			items = append(items, autoItem{titleID: r.TitleID, at: at})
 		}
 	}

@@ -202,11 +202,11 @@ func (in syncIn) entries(profileID int64) []entryIn {
 	for _, m := range in.Shows {
 		show := m.IDs.core()
 		if len(m.Seasons) == 0 {
-			out = append(out, entryIn{core.Ref{Kind: "show", IDs: show}, m.WatchedAt, m.ListedAt, m.Notes, m.RatedAt, m.Rating})
+			out = append(out, entryIn{core.Ref{Kind: "show", IDs: show, OrderedFor: profileID}, m.WatchedAt, m.ListedAt, m.Notes, m.RatedAt, m.Rating})
 		}
 		for _, s := range m.Seasons {
 			if len(s.Episodes) == 0 {
-				out = append(out, entryIn{core.Ref{Kind: "season", Show: show, Season: s.Number}, first(s.WatchedAt, m.WatchedAt), first(s.ListedAt, m.ListedAt), s.Notes, first(s.RatedAt, m.RatedAt), s.Rating})
+				out = append(out, entryIn{core.Ref{Kind: "season", Show: show, Season: s.Number, OrderedFor: profileID}, first(s.WatchedAt, m.WatchedAt), first(s.ListedAt, m.ListedAt), s.Notes, first(s.RatedAt, m.RatedAt), s.Rating})
 			}
 			for _, e := range s.Episodes {
 				ref := core.Ref{Kind: "episode", IDs: e.IDs.core(), Show: show, Season: s.Number, Number: e.Number, OrderedFor: profileID}
