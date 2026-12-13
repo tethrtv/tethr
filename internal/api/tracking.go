@@ -138,8 +138,7 @@ func (s *Server) AddHistory(ctx context.Context, req AddHistoryRequestObject) (A
 	if err != nil {
 		return nil, err
 	}
-	added := total(result.Added)
-	return AddHistory200JSONResponse(SyncResult{Added: added, Existing: len(watches) - added - len(result.NotFound), NotFound: toRefs(result.NotFound), Ids: &result.IDs}), nil
+	return AddHistory200JSONResponse(SyncResult{Added: total(result.Added), Existing: total(result.Existing), NotFound: toRefs(result.NotFound), Ids: &result.IDs}), nil
 }
 
 func (s *Server) RemoveWatch(ctx context.Context, req RemoveWatchRequestObject) (RemoveWatchResponseObject, error) {

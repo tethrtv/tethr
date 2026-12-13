@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -155,5 +156,46 @@ func TestAutoLists(t *testing.T) {
 	}
 	if _, err := CopyAutoList(ctx, db, kid.ID, "household", "Household favourites"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("copying a list the profile doesn't have = %v", err)
+	}
+}
+
+func TestUndatedPlaysAreNotOld(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, _, _ := connectedProfile(t, db)
+	matrix := Ref{Kind: "movie", IDs: IDs{TMDB: 603}}
+	if _, err := AddHistory(ctx, db, caller, []Watch{
+		{Ref: inception(), Precision: "none"},
+		{Ref: matrix, Precision: "none"},
+		{Ref: matrix, At: time.Now().AddDate(-2, 0, 0)},
+		{Ref: episode(1, 1), Precision: "none"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	show, err := LookUp(ctx, db, "show", IDs{TMDB: 1396}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveOutline(ctx, db, show[0].Title.ID, []OutlineEpisode{
+		{TMDBID: 1, Season: 1, Number: 1, FirstAired: aired(900)},
+		{TMDBID: 2, Season: 1, Number: 2, FirstAired: aired(890)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Rate(ctx, db, caller.ProfileID, []Rating{{Ref: inception(), Rating: 9}, {Ref: matrix, Rating: 9}}); err != nil {
+		t.Fatal(err)
+	}
+	for kind, want := range map[string][]int32{"rewatch": {603}, "stopped": nil} {
+		_, got, _, err := AutoListEntries(ctx, db, caller.ProfileID, kind, ListQuery{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []int32
+		for _, e := range got {
+			ids = append(ids, *e.Item.Title.TmdbID)
+		}
+		if !slices.Equal(ids, want) {
+			t.Errorf("%s = %v, want %v: a play with no date isn't a play from 1970", kind, ids, want)
+		}
 	}
 }

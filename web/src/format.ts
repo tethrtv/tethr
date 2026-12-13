@@ -5,6 +5,10 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', 
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
+export const undated = (iso: string) => Date.parse(iso) === 0
+
+export const lastWatched = (iso: string) => (undated(iso) ? 'Last watched, date unknown' : `Last watched ${ago(iso)}`)
+
 export function ago(iso: string) {
   const minutes = (Date.now() - Date.parse(iso)) / 60000
   if (minutes < 1) return 'just now'

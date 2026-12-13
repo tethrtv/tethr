@@ -49,8 +49,11 @@ func ScrobbleStart(ctx context.Context, db *pgxpool.Pool, c Caller, s Scrobble) 
 		if r.episode != nil {
 			window = showWatchWindow
 		}
-		if s.Duration != nil && *s.Duration > 0 {
+		switch {
+		case s.Duration != nil && *s.Duration > 0:
 			window = time.Duration(*s.Duration * float64(time.Second))
+		case r.title.RuntimeMinutes != nil && *r.title.RuntimeMinutes > 0:
+			window = time.Duration(*r.title.RuntimeMinutes) * time.Minute
 		}
 		if err := finishDropped(ctx, q, c.ProfileID, r); err != nil {
 			return ScrobbleResult{}, fmt.Errorf("finishing the last item: %w", err)
@@ -429,25 +432,17 @@ func AddHistory(ctx context.Context, db *pgxpool.Pool, c Caller, watches []Watch
 			return err
 		}
 		q := store.New(tx)
-		for _, w := range watches {
-			if w.Ref.Kind != "movie" && w.Ref.Kind != "episode" {
-				result.NotFound = append(result.NotFound, w.Ref)
-				continue
-			}
-			r, err := resolve(ctx, q, w.Ref, true)
-			if errors.Is(err, ErrNotFound) {
-				result.NotFound = append(result.NotFound, w.Ref)
-				continue
-			}
-			if err != nil {
-				return err
+		add := func(w Watch, r resolved) error {
+			kind := "movie"
+			if r.episode != nil {
+				kind = "episode"
 			}
 			at, precision := w.when(r)
 			if since := time.Now().Add(-duplicateWindow); precision == "time" && at.After(since) {
 				_, err := q.RecentWatchEvent(ctx, store.RecentWatchEventParams{ProfileID: c.ProfileID, TitleID: r.title.ID, EpisodeID: r.episodeID(), CreatedAt: since})
 				if err == nil {
-					result.Existing.add(w.Ref.Kind)
-					continue
+					result.Existing.add(kind)
+					return nil
 				}
 				if !errors.Is(err, pgx.ErrNoRows) {
 					return err
@@ -458,18 +453,110 @@ func AddHistory(ctx context.Context, db *pgxpool.Pool, c Caller, watches []Watch
 				return err
 			}
 			if exists {
-				continue
+				result.Existing.add(kind)
+				return nil
 			}
 			event, err := watched(ctx, q, c.ProfileID, grantID(c), r, at, precision, "watch", nil)
 			if err != nil {
 				return err
 			}
-			result.Added.add(w.Ref.Kind)
+			result.Added.add(kind)
 			result.IDs = append(result.IDs, event.ID)
+			return nil
+		}
+		for _, w := range watches {
+			var items []resolved
+			var err error
+			switch w.Ref.Kind {
+			case "movie", "episode":
+				var r resolved
+				r, err = resolve(ctx, q, w.Ref, true)
+				items = []resolved{r}
+			case "show", "season":
+				items, err = airedEpisodes(ctx, q, w.Ref)
+			default:
+				err = ErrNotFound
+			}
+			if errors.Is(err, ErrNotFound) {
+				result.NotFound = append(result.NotFound, w.Ref)
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			for _, r := range items {
+				if err := add(w, r); err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	})
 	return result, err
+}
+
+// Trakt reads a whole show or season as every episode aired so far, leaving out specials unless the season asked for is 0.
+func airedEpisodes(ctx context.Context, q *store.Queries, ref Ref) ([]resolved, error) {
+	var show store.Title
+	var season *int32
+	orderedFor := ref.OrderedFor
+	switch {
+	case ref.Kind == "show":
+		t, err := resolveTitle(ctx, q, "show", ref.IDs, false)
+		if err != nil {
+			return nil, err
+		}
+		show = t
+	case ref.IDs.Tethr > 0:
+		r, err := resolveSeason(ctx, q, ref, false)
+		if err != nil {
+			return nil, err
+		}
+		show, season, orderedFor = r.title, &r.season.SeasonNumber, 0
+	default:
+		if ref.Season == nil {
+			return nil, ErrNotFound
+		}
+		t, err := resolveTitle(ctx, q, "show", ref.Show, false)
+		if err != nil {
+			return nil, err
+		}
+		show, season = t, ref.Season
+	}
+	outline, err := q.OutlineEpisodes(ctx, []int64{show.ID})
+	if err != nil {
+		return nil, err
+	}
+	var episodes []OrderedEpisode
+	placed := map[int64]bool{}
+	if orderedFor != 0 {
+		ordered, err := showEpisodes(ctx, q, orderedFor, []int64{show.ID})
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range ordered[show.ID] {
+			episodes = append(episodes, e)
+			placed[e.ID] = true
+		}
+	}
+	// An order lags behind new episodes, so those it doesn't place yet keep their aired numbers.
+	for _, e := range outline {
+		if !placed[e.ID] {
+			episodes = append(episodes, OrderedEpisode{Episode: e, Season: e.SeasonNumber, Number: e.EpisodeNumber})
+		}
+	}
+	now := time.Now()
+	var out []resolved
+	for _, e := range episodes {
+		if e.FirstAired == nil || e.FirstAired.After(now) || (season == nil && e.Season == 0) || (season != nil && e.Season != *season) {
+			continue
+		}
+		out = append(out, resolved{title: show, episode: &e.Episode})
+	}
+	if len(out) == 0 {
+		return nil, ErrNotFound
+	}
+	return out, nil
 }
 
 func RemoveHistory(ctx context.Context, db *pgxpool.Pool, profileID int64, ids []int64, refs []Ref) (SyncResult, error) {
