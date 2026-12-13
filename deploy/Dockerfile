@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.27.4 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 ARG TARGETOS TARGETARCH VERSION=dev
 ENV GOTOOLCHAIN=local
 WORKDIR /src
