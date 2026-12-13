@@ -9,18 +9,20 @@ export function Cover({
   name,
   poster,
   size = 's',
+  className = '',
 }: {
   id: number
   name?: string
   poster?: string
   size?: 'xs' | 's' | 'l'
+  className?: string
 }) {
   const [failed, setFailed] = useState(false)
   const src = image(poster, size === 'xs' ? 'w92' : size === 'l' ? 'w342' : 'w185')
   if (src && !failed) {
     return (
       <img
-        className={`${styles.cover} ${styles[size]}`}
+        className={`${styles.cover} ${styles[size]} ${className}`}
         src={src}
         alt=""
         loading="lazy"
@@ -30,7 +32,7 @@ export function Cover({
   }
   return (
     <span
-      className={`${styles.cover} ${styles[size]} ${styles.type}`}
+      className={`${styles.cover} ${styles[size]} ${styles.type} ${className}`}
       style={{ background: inks[id % inks.length] }}
       aria-hidden="true"
     >

@@ -28,6 +28,7 @@ import { History } from './pages/History'
 import { Home, isAccountSection } from './pages/Home'
 import { Join } from './pages/Join'
 import { DeveloperTerms, Privacy, Terms } from './pages/Legal'
+import { Library } from './pages/Library'
 import { ListAt } from './pages/List'
 import { MediaServers } from './pages/MediaServers'
 import { MyLists } from './pages/MyLists'
@@ -243,6 +244,15 @@ const routes = [
     component: () => (
       <Shell>
         <ToYours page="year" />
+      </Shell>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/library',
+    component: () => (
+      <Shell>
+        <Library />
       </Shell>
     ),
   }),

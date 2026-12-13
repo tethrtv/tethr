@@ -11,7 +11,7 @@ import (
 )
 
 const accountMediaServers = `-- name: AccountMediaServers :many
-SELECT id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at FROM media_servers
+SELECT id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at, library_sync, library_sync_started_at, library_sync_items, library_synced_at FROM media_servers
 WHERE account_id = $1 AND revoked_at IS NULL
 ORDER BY created_at
 `
@@ -34,6 +34,10 @@ func (q *Queries) AccountMediaServers(ctx context.Context, accountID int64) ([]M
 			&i.CreatedAt,
 			&i.LastEventAt,
 			&i.RevokedAt,
+			&i.LibrarySync,
+			&i.LibrarySyncStartedAt,
+			&i.LibrarySyncItems,
+			&i.LibrarySyncedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -73,7 +77,7 @@ func (q *Queries) BuiltInApp(ctx context.Context, clientID string) (App, error) 
 const createMediaServer = `-- name: CreateMediaServer :one
 INSERT INTO media_servers (account_id, kind, secret_hash)
 VALUES ($1, $2, $3)
-RETURNING id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at
+RETURNING id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at, library_sync, library_sync_started_at, library_sync_items, library_synced_at
 `
 
 type CreateMediaServerParams struct {
@@ -94,6 +98,10 @@ func (q *Queries) CreateMediaServer(ctx context.Context, arg CreateMediaServerPa
 		&i.CreatedAt,
 		&i.LastEventAt,
 		&i.RevokedAt,
+		&i.LibrarySync,
+		&i.LibrarySyncStartedAt,
+		&i.LibrarySyncItems,
+		&i.LibrarySyncedAt,
 	)
 	return i, err
 }
@@ -194,6 +202,37 @@ func (q *Queries) HoldPlay(ctx context.Context, arg HoldPlayParams) error {
 	return err
 }
 
+const lockMediaServerBySecret = `-- name: LockMediaServerBySecret :one
+SELECT id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at, library_sync, library_sync_started_at, library_sync_items, library_synced_at FROM media_servers
+WHERE secret_hash = $1 AND kind = $2 AND revoked_at IS NULL
+FOR UPDATE
+`
+
+type LockMediaServerBySecretParams struct {
+	SecretHash []byte
+	Kind       string
+}
+
+func (q *Queries) LockMediaServerBySecret(ctx context.Context, arg LockMediaServerBySecretParams) (MediaServer, error) {
+	row := q.db.QueryRow(ctx, lockMediaServerBySecret, arg.SecretHash, arg.Kind)
+	var i MediaServer
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.Kind,
+		&i.SecretHash,
+		&i.Name,
+		&i.CreatedAt,
+		&i.LastEventAt,
+		&i.RevokedAt,
+		&i.LibrarySync,
+		&i.LibrarySyncStartedAt,
+		&i.LibrarySyncItems,
+		&i.LibrarySyncedAt,
+	)
+	return i, err
+}
+
 const matchMediaServerUser = `-- name: MatchMediaServerUser :exec
 UPDATE media_server_users SET grant_id = $2, ignored = $3 WHERE id = $1
 `
@@ -210,7 +249,7 @@ func (q *Queries) MatchMediaServerUser(ctx context.Context, arg MatchMediaServer
 }
 
 const mediaServerBySecret = `-- name: MediaServerBySecret :one
-SELECT id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at FROM media_servers
+SELECT id, account_id, kind, secret_hash, name, created_at, last_event_at, revoked_at, library_sync, library_sync_started_at, library_sync_items, library_synced_at FROM media_servers
 WHERE secret_hash = $1 AND kind = $2 AND revoked_at IS NULL
 `
 
@@ -231,6 +270,10 @@ func (q *Queries) MediaServerBySecret(ctx context.Context, arg MediaServerBySecr
 		&i.CreatedAt,
 		&i.LastEventAt,
 		&i.RevokedAt,
+		&i.LibrarySync,
+		&i.LibrarySyncStartedAt,
+		&i.LibrarySyncItems,
+		&i.LibrarySyncedAt,
 	)
 	return i, err
 }

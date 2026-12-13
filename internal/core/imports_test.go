@@ -41,6 +41,11 @@ func traktFile() ImportFile {
 			{Ref: Ref{Kind: "show", IDs: silo}, Label: "Silo (2023)", Section: "progress_watched", At: at("2026-01-01T00:00:00Z")},
 			{Ref: Ref{Kind: "show", IDs: silo}, Label: "Silo (2023)", Section: "made_up"},
 		},
+		Collection: []ImportItem{
+			{Ref: inception(), Label: "Inception (2010)", At: at("2023-12-25T09:00:00Z"), Copy: &CopyChanges{Media: "bluray", Resolution: "uhd_4k"}},
+			{Ref: episode(1, 1), Label: "Breaking Bad 1x01"},
+			{Ref: Ref{Kind: "show", IDs: silo}, Label: "Silo (2023)"},
+		},
 	}
 }
 
@@ -96,6 +101,13 @@ func TestImport(t *testing.T) {
 	if s.Watchlist.Added != 2 || s.Playback.Added != 1 || s.Ratings.Added != 2 || s.Hidden.Added != 1 || s.Hidden.Skipped != 1 {
 		t.Errorf("summary = %+v", s)
 	}
+	if s.Collection.Added != 2 || s.Collection.Unmatched != 1 {
+		t.Errorf("collection = %+v", s.Collection)
+	}
+	owned, err := Library(ctx, db, profile, LibraryQuery{Kind: "movie"})
+	if err != nil || len(owned.Entries) != 1 || owned.Entries[0].Copies[0].Source != "import" || deref(owned.Entries[0].Copies[0].Resolution) != "uhd_4k" {
+		t.Errorf("imported copies = %+v, %v", owned.Entries, err)
+	}
 
 	entries, total, err := History(ctx, db, profile, HistoryFilter{}, Page{Page: 1, Limit: 10})
 	if err != nil || total != 5 {
@@ -132,6 +144,7 @@ func TestImport(t *testing.T) {
 		func() (int, error) { e, err := Watchlist(ctx, db, profile, ""); return len(e), err },
 		func() (int, error) { e, err := Ratings(ctx, db, profile, "", nil); return len(e), err },
 		func() (int, error) { e, err := Hidden(ctx, db, profile, "progress_watched", ""); return len(e), err },
+		func() (int, error) { p, err := Library(ctx, db, profile, LibraryQuery{}); return p.Total, err },
 		func() (int, error) {
 			e, err := Playback(ctx, db, profile, "", Range{}, Page{Page: 1, Limit: 10})
 			return len(e), err

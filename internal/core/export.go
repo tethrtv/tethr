@@ -57,6 +57,7 @@ type HouseholdExport struct {
 	Apps         []store.AccountAppsRow
 	Connections  []store.HouseholdGrantsRow
 	MediaServers []MediaServer
+	Library      []LibraryEntry
 	Profiles     []ProfileExport
 }
 
@@ -112,6 +113,13 @@ func Export(ctx context.Context, db *pgxpool.Pool, accountID int64) (HouseholdEx
 	}
 	if out.MediaServers, err = MediaServers(ctx, db, accountID); err != nil {
 		return out, err
+	}
+	for _, p := range profiles {
+		if p.Kind == "owner" {
+			if out.Library, err = wholeLibrary(ctx, store.New(db), p.ID); err != nil {
+				return out, err
+			}
+		}
 	}
 	all := Page{Page: 1, Limit: math.MaxInt32}
 	for _, p := range profiles {

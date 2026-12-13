@@ -184,6 +184,50 @@ func (q *Queries) ImportInProgress(ctx context.Context, profileID int64) (bool, 
 	return exists, err
 }
 
+const importLibraryCopy = `-- name: ImportLibraryCopy :execrows
+INSERT INTO library_copies (household_id, title_id, season_id, episode_id, media_type, resolution, hdr, audio, audio_channels, is_3d, source, added_by, added_at, import_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'import', $11, coalesce($13, now()), $12)
+ON CONFLICT DO NOTHING
+`
+
+type ImportLibraryCopyParams struct {
+	HouseholdID   int64
+	TitleID       int64
+	SeasonID      *int64
+	EpisodeID     *int64
+	MediaType     string
+	Resolution    *string
+	Hdr           *string
+	Audio         *string
+	AudioChannels *string
+	Is3d          bool
+	AddedBy       *int64
+	ImportID      *int64
+	AddedAt       interface{}
+}
+
+func (q *Queries) ImportLibraryCopy(ctx context.Context, arg ImportLibraryCopyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, importLibraryCopy,
+		arg.HouseholdID,
+		arg.TitleID,
+		arg.SeasonID,
+		arg.EpisodeID,
+		arg.MediaType,
+		arg.Resolution,
+		arg.Hdr,
+		arg.Audio,
+		arg.AudioChannels,
+		arg.Is3d,
+		arg.AddedBy,
+		arg.ImportID,
+		arg.AddedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const importListItem = `-- name: ImportListItem :execrows
 INSERT INTO list_items (list_id, title_id, season_id, episode_id, rank, notes, listed_at, import_id)
 SELECT $1, $2, $3, $4, coalesce(max(rank), 0) + 1, $5, $6, $7
@@ -517,6 +561,18 @@ WHERE kind = 'custom' AND id IN (SELECT i.list_id FROM list_items i WHERE i.impo
 
 func (q *Queries) TouchImportedLists(ctx context.Context, importID *int64) (int64, error) {
 	result, err := q.db.Exec(ctx, touchImportedLists, importID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const undoImportedCopies = `-- name: UndoImportedCopies :execrows
+DELETE FROM library_copies WHERE import_id = $1
+`
+
+func (q *Queries) UndoImportedCopies(ctx context.Context, importID *int64) (int64, error) {
+	result, err := q.db.Exec(ctx, undoImportedCopies, importID)
 	if err != nil {
 		return 0, err
 	}

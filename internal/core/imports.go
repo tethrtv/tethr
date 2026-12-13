@@ -38,15 +38,17 @@ type ImportItem struct {
 	Progress  float64
 	Rating    int16
 	Section   string
+	Copy      *CopyChanges `json:",omitempty"`
 }
 
 type ImportFile struct {
-	History   []ImportItem
-	Watchlist []ImportItem
-	Playback  []ImportItem
-	Ratings   []ImportItem
-	Hidden    []ImportItem
-	Lists     []ImportList
+	History    []ImportItem
+	Watchlist  []ImportItem
+	Playback   []ImportItem
+	Ratings    []ImportItem
+	Hidden     []ImportItem
+	Collection []ImportItem
+	Lists      []ImportList
 }
 
 type ImportCount struct {
@@ -62,6 +64,7 @@ type ImportSummary struct {
 	Playback    ImportCount    `json:"playback"`
 	Ratings     ImportCount    `json:"ratings"`
 	Hidden      ImportCount    `json:"hidden"`
+	Collection  ImportCount    `json:"collection"`
 	ListEntries ImportCount    `json:"list_entries"`
 	Lists       []ImportedList `json:"lists"`
 	ListRoom    int            `json:"list_room"`
@@ -110,6 +113,7 @@ func CreateImport(ctx context.Context, db *pgxpool.Pool, profileID int64, source
 	f.Playback = keep(f.Playback, &summary.Playback)
 	f.Ratings = keep(f.Ratings, &summary.Ratings)
 	f.Hidden = keep(f.Hidden, &summary.Hidden)
+	f.Collection = keep(f.Collection, &summary.Collection)
 	listed := 0
 	for i, l := range f.Lists {
 		l = cleanList(l)
@@ -121,10 +125,10 @@ func CreateImport(ctx context.Context, db *pgxpool.Pool, profileID int64, source
 		f.Lists[i] = l
 		summary.Lists = append(summary.Lists, s)
 	}
-	if len(f.History)+len(f.Watchlist)+len(f.Playback)+len(f.Ratings)+len(f.Hidden)+listed == 0 {
+	if len(f.History)+len(f.Watchlist)+len(f.Playback)+len(f.Ratings)+len(f.Hidden)+len(f.Collection)+listed == 0 {
 		return Import{}, ErrEmptyImport
 	}
-	if len(f.History)+len(f.Watchlist)+len(f.Playback)+len(f.Ratings)+len(f.Hidden)+listed > MaxImportRows {
+	if len(f.History)+len(f.Watchlist)+len(f.Playback)+len(f.Ratings)+len(f.Hidden)+len(f.Collection)+listed > MaxImportRows {
 		return Import{}, ErrTooManyRows
 	}
 	payload, err := json.Marshal(f)
@@ -441,12 +445,13 @@ func hiddenField(item ImportItem) string {
 const prepareBatch = 100
 
 var (
-	historyKinds   = []string{"movie", "episode"}
-	watchlistKinds = []string{"movie", "show", "season", "episode"}
-	playbackKinds  = []string{"movie", "episode"}
-	ratingKinds    = []string{"movie", "show", "season", "episode"}
-	hiddenKinds    = []string{"movie", "show", "season"}
-	listKinds      = []string{"movie", "show", "season", "episode"}
+	historyKinds    = []string{"movie", "episode"}
+	watchlistKinds  = []string{"movie", "show", "season", "episode"}
+	playbackKinds   = []string{"movie", "episode"}
+	ratingKinds     = []string{"movie", "show", "season", "episode"}
+	collectionKinds = []string{"movie", "episode"}
+	hiddenKinds     = []string{"movie", "show", "season"}
+	listKinds       = []string{"movie", "show", "season", "episode"}
 )
 
 // Titles and episodes are made in short transactions of their own, so a long import never holds rows other accounts are waiting on.
@@ -464,6 +469,7 @@ func (im *importer) prepare(db *pgxpool.Pool, f ImportFile) error {
 	add(f.Playback, playbackKinds)
 	add(f.Ratings, ratingKinds)
 	add(f.Hidden, hiddenKinds)
+	add(f.Collection, collectionKinds)
 	for i, l := range f.Lists {
 		if i < len(im.summary.Lists) && im.summary.Lists[i].Chosen {
 			add(l.Items, listKinds)
@@ -600,6 +606,44 @@ func applyImport(ctx context.Context, q *store.Queries, im *importer, f ImportFi
 		return err
 	}
 
+	household, err := libraryEditor(ctx, q, profileID)
+	switch {
+	case errors.Is(err, ErrShelvesKids):
+		summary.Collection.Skipped += len(f.Collection)
+	case err != nil:
+		return err
+	default:
+		err = im.each(f.Collection, &summary.Collection, collectionKinds, field("collected_at"), func(item ImportItem, r resolved) (int64, error) {
+			c := appCopy(CopyChanges{})
+			if item.Copy != nil {
+				c = appCopy(*item.Copy)
+			}
+			return q.ImportLibraryCopy(ctx, store.ImportLibraryCopyParams{
+				HouseholdID:   household,
+				TitleID:       r.title.ID,
+				SeasonID:      r.seasonID(),
+				EpisodeID:     r.episodeID(),
+				MediaType:     c.Media,
+				Resolution:    optional(c.Resolution),
+				Hdr:           optional(c.HDR),
+				Audio:         optional(c.Audio),
+				AudioChannels: optional(c.Channels),
+				Is3d:          c.Is3D,
+				AddedBy:       &profileID,
+				AddedAt:       item.At,
+				ImportID:      importID,
+			})
+		})
+		if err != nil {
+			return err
+		}
+		if summary.Collection.Added > 0 {
+			if err := markCollected(ctx, q, profileID); err != nil {
+				return err
+			}
+		}
+	}
+
 	if summary.Watchlist.Added > 0 {
 		if _, err := q.TouchList(ctx, list.ID); err != nil {
 			return err
@@ -650,6 +694,15 @@ func UndoImport(ctx context.Context, db *pgxpool.Pool, profileID, id int64) (Imp
 		}
 		if _, err := q.UndoImportedRatings(ctx, importID); err != nil {
 			return err
+		}
+		removed, err := q.UndoImportedCopies(ctx, importID)
+		if err != nil {
+			return err
+		}
+		if removed > 0 {
+			if err := markCollected(ctx, q, profileID); err != nil {
+				return err
+			}
 		}
 		if _, err := q.UndoImportedHiddenItems(ctx, importID); err != nil {
 			return err

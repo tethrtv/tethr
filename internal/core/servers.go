@@ -103,6 +103,19 @@ func RemoveMediaServer(ctx context.Context, db *pgxpool.Pool, accountID, serverI
 		if n == 0 {
 			return ErrNotFound
 		}
+		removed, err := q.RemoveServerCopies(ctx, &serverID)
+		if err != nil {
+			return err
+		}
+		if removed > 0 {
+			household, err := q.ServerHousehold(ctx, serverID)
+			if err != nil {
+				return err
+			}
+			if err := markHouseholdCollected(ctx, q, household); err != nil {
+				return err
+			}
+		}
 		return q.RevokeMediaServerGrants(ctx, serverID)
 	})
 }

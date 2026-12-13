@@ -554,6 +554,7 @@ SELECT (EXISTS (SELECT 1 FROM watch_events WHERE title_id = @id::bigint)
     OR EXISTS (SELECT 1 FROM hidden_items WHERE title_id = @id::bigint)
     OR EXISTS (SELECT 1 FROM ratings WHERE title_id = @id::bigint)
     OR EXISTS (SELECT 1 FROM held_plays WHERE title_id = @id::bigint)
+    OR EXISTS (SELECT 1 FROM library_copies WHERE title_id = @id::bigint)
     OR EXISTS (SELECT 1 FROM episode_orders WHERE show_id = @id::bigint)
     OR EXISTS (SELECT 1 FROM profile_show_settings WHERE show_id = @id::bigint)
     OR EXISTS (SELECT 1 FROM titles WHERE merged_into_id = @id::bigint))::bool AS in_use;

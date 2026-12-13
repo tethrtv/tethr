@@ -120,6 +120,15 @@ func mergeEpisode(ctx context.Context, q *store.Queries, from, into int64) error
 	if err := q.MergeEpisodeWatching(ctx, store.MergeEpisodeWatchingParams{FromID: &from, IntoID: &into}); err != nil {
 		return err
 	}
+	if err := q.CarryEpisodeCopies(ctx, store.CarryEpisodeCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
+	if err := q.DropClashingEpisodeCopies(ctx, store.DropClashingEpisodeCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
+	if err := q.MergeEpisodeCopies(ctx, store.MergeEpisodeCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
 	if err := q.MergeEpisodeHeldPlays(ctx, store.MergeEpisodeHeldPlaysParams{FromID: &from, IntoID: &into}); err != nil {
 		return err
 	}

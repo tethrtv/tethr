@@ -54,22 +54,49 @@ func (m media) label() string {
 	return name
 }
 
+type metadata struct {
+	MediaType     string `json:"media_type"`
+	Resolution    string `json:"resolution"`
+	HDR           string `json:"hdr"`
+	Audio         string `json:"audio"`
+	AudioChannels string `json:"audio_channels"`
+	ThreeD        bool   `json:"3d"`
+}
+
+func (m *metadata) copy() *core.CopyChanges {
+	if m == nil {
+		return nil
+	}
+	return &core.CopyChanges{Media: m.MediaType, Resolution: m.Resolution, HDR: m.HDR, Audio: m.Audio, Channels: m.AudioChannels, Is3D: m.ThreeD}
+}
+
 type entry struct {
-	Type      string     `json:"type"`
-	Action    string     `json:"action"`
-	Rank      int        `json:"rank"`
-	Notes     *string    `json:"notes"`
-	Progress  float64    `json:"progress"`
-	Rating    int16      `json:"rating"`
-	WatchedAt *time.Time `json:"watched_at"`
-	ListedAt  *time.Time `json:"listed_at"`
-	PausedAt  *time.Time `json:"paused_at"`
-	RatedAt   *time.Time `json:"rated_at"`
-	HiddenAt  *time.Time `json:"hidden_at"`
-	Movie     *media     `json:"movie"`
-	Show      *media     `json:"show"`
-	Person    *media     `json:"person"`
-	Season    *struct {
+	Type            string     `json:"type"`
+	Action          string     `json:"action"`
+	Rank            int        `json:"rank"`
+	Notes           *string    `json:"notes"`
+	Progress        float64    `json:"progress"`
+	Rating          int16      `json:"rating"`
+	WatchedAt       *time.Time `json:"watched_at"`
+	ListedAt        *time.Time `json:"listed_at"`
+	PausedAt        *time.Time `json:"paused_at"`
+	RatedAt         *time.Time `json:"rated_at"`
+	HiddenAt        *time.Time `json:"hidden_at"`
+	CollectedAt     *time.Time `json:"collected_at"`
+	LastCollectedAt *time.Time `json:"last_collected_at"`
+	Metadata        *metadata  `json:"metadata"`
+	Seasons         []struct {
+		Number   int32 `json:"number"`
+		Episodes []struct {
+			Number      int32      `json:"number"`
+			CollectedAt *time.Time `json:"collected_at"`
+			Metadata    *metadata  `json:"metadata"`
+		} `json:"episodes"`
+	} `json:"seasons"`
+	Movie  *media `json:"movie"`
+	Show   *media `json:"show"`
+	Person *media `json:"person"`
+	Season *struct {
 		Number int32 `json:"number"`
 	} `json:"season"`
 	Episode *struct {
@@ -105,7 +132,7 @@ func (e entry) item() core.ImportItem {
 }
 
 var (
-	files     = regexp.MustCompile(`^(watched-history|lists-watchlist|watched-playback|ratings-(?:movies|shows|seasons|episodes)|hidden-[a-z-]+)(?:-\d+)?\.json$`)
+	files     = regexp.MustCompile(`^(watched-history|lists-watchlist|watched-playback|ratings-(?:movies|shows|seasons|episodes)|collection-(?:movies|shows)|hidden-[a-z-]+)(?:-\d+)?\.json$`)
 	listIndex = regexp.MustCompile(`^lists-lists(?:-\d+)?\.json$`)
 )
 
@@ -159,6 +186,27 @@ func Read(r io.ReaderAt, size int64) (core.ImportFile, error) {
 			case strings.HasPrefix(kind, "ratings-"):
 				item.At, item.Rating = e.RatedAt, e.Rating
 				out.Ratings = append(out.Ratings, item)
+			case kind == "collection-movies":
+				item.At, item.Copy = e.CollectedAt, e.Metadata.copy()
+				out.Collection = append(out.Collection, item)
+			case kind == "collection-shows":
+				before := len(out.Collection)
+				for _, season := range e.Seasons {
+					if e.Show == nil {
+						break
+					}
+					for _, ep := range season.Episodes {
+						out.Collection = append(out.Collection, core.ImportItem{
+							Ref:   core.Ref{Kind: "episode", Show: e.Show.IDs.core(), Season: &season.Number, Number: &ep.Number},
+							Label: fmt.Sprintf("%s %dx%02d", e.Show.label(), season.Number, ep.Number),
+							At:    cmp.Or(ep.CollectedAt, e.LastCollectedAt),
+							Copy:  ep.Metadata.copy(),
+						})
+					}
+				}
+				if len(out.Collection) == before {
+					out.Collection = append(out.Collection, item)
+				}
 			default:
 				item.At = e.HiddenAt
 				item.Section = strings.ReplaceAll(strings.TrimPrefix(kind, "hidden-"), "-", "_")

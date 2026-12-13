@@ -450,3 +450,37 @@ func TestWatchedOnRelease(t *testing.T) {
 		t.Errorf("history = %v", entries)
 	}
 }
+
+func TestCollection(t *testing.T) {
+	db := dbtest.New(t)
+	c, _ := signIn(t, db)
+	c.valid("POST", "/sync/collection", map[string]any{
+		"movies": []any{map[string]any{
+			"ids": map[string]any{"tmdb": 603}, "collected_at": "2024-05-01T20:00:00.000Z",
+			"media_type": "bluray", "resolution": "uhd_4k", "hdr": "dolby_vision", "audio": "dolby_atmos", "audio_channels": "7.1",
+		}},
+		"episodes": []any{map[string]any{"ids": map[string]any{"tvdb": 349232}}},
+	}, http.StatusCreated)
+	movies := c.list("GET", "/sync/collection/movies?extended=metadata", nil)
+	if len(movies) != 1 || movies[0]["collected_at"] != "2024-05-01T20:00:00.000Z" {
+		t.Fatalf("movies = %v", movies)
+	}
+	if m, _ := movies[0]["metadata"].(map[string]any); m["media_type"] != "bluray" || m["resolution"] != "uhd_4k" || m["audio_channels"] != "7.1" {
+		t.Errorf("metadata = %v", movies[0]["metadata"])
+	}
+	if plain := c.list("GET", "/sync/collection/movies", nil); plain[0]["metadata"] != nil {
+		t.Errorf("metadata without asking = %v", plain[0])
+	}
+	if mine := c.list("GET", "/users/me/collection/movies", nil); len(mine) != 1 {
+		t.Errorf("users/me = %v", mine)
+	}
+	before := c.valid("GET", "/sync/last_activities", nil, http.StatusOK)
+	c.valid("POST", "/sync/collection/remove", map[string]any{"movies": []any{map[string]any{"ids": map[string]any{"tmdb": 603}}}}, http.StatusOK)
+	if left := c.list("GET", "/sync/collection/movies", nil); len(left) != 0 {
+		t.Errorf("after removing = %v", left)
+	}
+	after := c.valid("GET", "/sync/last_activities", nil, http.StatusOK)
+	if before["movies"].(map[string]any)["collected_at"] == after["movies"].(map[string]any)["collected_at"] {
+		t.Error("collected_at should move when the collection changes")
+	}
+}

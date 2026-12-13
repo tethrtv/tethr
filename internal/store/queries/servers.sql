@@ -12,6 +12,11 @@ ORDER BY created_at;
 SELECT * FROM media_servers
 WHERE secret_hash = $1 AND kind = $2 AND revoked_at IS NULL;
 
+-- name: LockMediaServerBySecret :one
+SELECT * FROM media_servers
+WHERE secret_hash = $1 AND kind = $2 AND revoked_at IS NULL
+FOR UPDATE;
+
 -- name: SetMediaServerSecret :execrows
 UPDATE media_servers SET secret_hash = $3
 WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL;
