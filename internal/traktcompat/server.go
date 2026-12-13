@@ -70,6 +70,10 @@ func (s *Server) Routes(mux *http.ServeMux) {
 	user("POST /sync/ratings", s.rate)
 	user("POST /sync/ratings/remove", s.unrate)
 	user("GET /sync/watched/{type}", s.watched)
+	user("GET /sync/collection/{type}", s.collection)
+	user("POST /sync/collection", s.collect)
+	user("POST /sync/collection/remove", s.uncollect)
+	user("GET /users/{id}/collection/{type}", s.collection)
 	user("GET /sync/progress/up_next", s.upNext)
 	user("GET /shows/{id}/progress/watched", s.showProgress)
 

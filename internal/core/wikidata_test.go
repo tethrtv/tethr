@@ -37,6 +37,21 @@ func TestMergeSharedWikidata(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if _, err := AddToLibrary(ctx, db, caller.ProfileID, "hand", []NewCopy{
+		{Ref: Ref{Kind: "show", IDs: byTVDB}, Media: "dvd"},
+		{Ref: Ref{Kind: "show", IDs: byTMDB}, Media: "dvd"},
+		{Ref: Ref{Kind: "season", Show: byTMDB, Season: ptr(int32(2))}, Media: "bluray"},
+		{Ref: ep(byTVDB, 1, 1), Media: "digital"},
+		{Ref: ep(byTMDB, 1, 1), Media: "digital"},
+		{Ref: ep(byTMDB, 1, 4), Media: "digital"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := db.Exec(ctx, "UPDATE library_copies c SET lent_to = 'Sam', lent_at = now(), resolution = 'sd_576i' FROM titles t WHERE t.id = c.title_id AND t.tmdb_id = 1399 AND c.season_id IS NULL AND c.episode_id IS NULL"); err != nil {
+		t.Fatal(err)
+	}
+
 	shelf, err := CreateList(ctx, db, caller.ProfileID, ListChanges{Name: ptr("Fantasy")})
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +119,24 @@ func TestMergeSharedWikidata(t *testing.T) {
 	var season int64
 	if err := db.QueryRow(ctx, "SELECT id FROM seasons WHERE show_id = $1 AND season_number = 2", winner).Scan(&season); err != nil || listed[0].Item.Season.ID != season {
 		t.Errorf("the listed season should move to the surviving row's season 2 (%d): %+v, %v", season, listed[0].Item.Season, err)
+	}
+	owned, err := Library(ctx, db, caller.ProfileID, LibraryQuery{})
+	if err != nil || len(owned.Entries) != 1 || owned.Entries[0].Item.Title.ID != winner {
+		t.Fatalf("library after the merge = %+v, %v", owned, err)
+	}
+	var copies []string
+	for _, c := range owned.Entries[0].Copies {
+		copies = append(copies, fmt.Sprintf("%s %d/%d", c.Media, deref(c.Season), deref(c.Episode)))
+	}
+	if c := owned.Entries[0].Copies[0]; deref(c.LentTo) != "Sam" || deref(c.Resolution) != "sd_576i" {
+		t.Errorf("the dropped copy's lending and quality should carry across: %+v", c)
+	}
+	if fmt.Sprint(copies) != "[dvd 0/0 bluray 2/0 digital 1/1 digital 1/4]" {
+		t.Errorf("copies should move to the surviving row, keeping one of each: %v", copies)
+	}
+	var onSeason2 int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM library_copies WHERE season_id = $1", season).Scan(&onSeason2); err != nil || onSeason2 != 1 {
+		t.Errorf("the season 2 copy should point at the surviving season: %d, %v", onSeason2, err)
 	}
 	if items, _ := LookUp(ctx, db, "show", byTVDB, false); items[0].Title.TmdbID == nil || *items[0].Title.TmdbID != 1399 || *items[0].Title.Name != "Game of Thrones" {
 		t.Errorf("the merged row's TMDB ID should move across, since outlines come from it: %+v", items[0].Title)

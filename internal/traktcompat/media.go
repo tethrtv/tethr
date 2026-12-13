@@ -145,7 +145,29 @@ func number(raw json.RawMessage) int64 {
 	return n
 }
 
+type copyIn struct {
+	CollectedAt   *string `json:"collected_at"`
+	MediaType     string  `json:"media_type"`
+	Resolution    string  `json:"resolution"`
+	HDR           string  `json:"hdr"`
+	Audio         string  `json:"audio"`
+	AudioChannels string  `json:"audio_channels"`
+	ThreeD        bool    `json:"3d"`
+}
+
+func (c copyIn) or(parent copyIn) copyIn {
+	if c.CollectedAt == nil {
+		c.CollectedAt = parent.CollectedAt
+	}
+	if c.MediaType == "" && c.Resolution == "" && c.HDR == "" && c.Audio == "" && c.AudioChannels == "" && !c.ThreeD {
+		c.MediaType, c.Resolution, c.HDR, c.Audio, c.AudioChannels, c.ThreeD =
+			parent.MediaType, parent.Resolution, parent.HDR, parent.Audio, parent.AudioChannels, parent.ThreeD
+	}
+	return c
+}
+
 type episodeIn struct {
+	copyIn
 	Season    *int32  `json:"season"`
 	Number    *int32  `json:"number"`
 	IDs       idsIn   `json:"ids"`
@@ -157,6 +179,7 @@ type episodeIn struct {
 }
 
 type seasonIn struct {
+	copyIn
 	Number    *int32      `json:"number"`
 	IDs       idsIn       `json:"ids"`
 	Episodes  []episodeIn `json:"episodes"`
@@ -168,6 +191,7 @@ type seasonIn struct {
 }
 
 type mediaIn struct {
+	copyIn
 	IDs       idsIn      `json:"ids"`
 	Seasons   []seasonIn `json:"seasons"`
 	WatchedAt *string    `json:"watched_at"`
@@ -192,33 +216,34 @@ type entryIn struct {
 	notes     string
 	ratedAt   *string
 	rating    *int16
+	copy      copyIn
 }
 
 func (in syncIn) entries(profileID int64) []entryIn {
 	var out []entryIn
 	for _, m := range in.Movies {
-		out = append(out, entryIn{core.Ref{Kind: "movie", IDs: m.IDs.core()}, m.WatchedAt, m.ListedAt, m.Notes, m.RatedAt, m.Rating})
+		out = append(out, entryIn{core.Ref{Kind: "movie", IDs: m.IDs.core()}, m.WatchedAt, m.ListedAt, m.Notes, m.RatedAt, m.Rating, m.copyIn})
 	}
 	for _, m := range in.Shows {
 		show := m.IDs.core()
 		if len(m.Seasons) == 0 {
-			out = append(out, entryIn{core.Ref{Kind: "show", IDs: show, OrderedFor: profileID}, m.WatchedAt, m.ListedAt, m.Notes, m.RatedAt, m.Rating})
+			out = append(out, entryIn{core.Ref{Kind: "show", IDs: show, OrderedFor: profileID}, m.WatchedAt, m.ListedAt, m.Notes, m.RatedAt, m.Rating, m.copyIn})
 		}
 		for _, s := range m.Seasons {
 			if len(s.Episodes) == 0 {
-				out = append(out, entryIn{core.Ref{Kind: "season", Show: show, Season: s.Number, OrderedFor: profileID}, first(s.WatchedAt, m.WatchedAt), first(s.ListedAt, m.ListedAt), s.Notes, first(s.RatedAt, m.RatedAt), s.Rating})
+				out = append(out, entryIn{core.Ref{Kind: "season", Show: show, Season: s.Number, OrderedFor: profileID}, first(s.WatchedAt, m.WatchedAt), first(s.ListedAt, m.ListedAt), s.Notes, first(s.RatedAt, m.RatedAt), s.Rating, s.or(m.copyIn)})
 			}
 			for _, e := range s.Episodes {
 				ref := core.Ref{Kind: "episode", IDs: e.IDs.core(), Show: show, Season: s.Number, Number: e.Number, OrderedFor: profileID}
-				out = append(out, entryIn{ref, first(e.WatchedAt, s.WatchedAt, m.WatchedAt), first(e.ListedAt, s.ListedAt, m.ListedAt), e.Notes, first(e.RatedAt, s.RatedAt, m.RatedAt), e.Rating})
+				out = append(out, entryIn{ref, first(e.WatchedAt, s.WatchedAt, m.WatchedAt), first(e.ListedAt, s.ListedAt, m.ListedAt), e.Notes, first(e.RatedAt, s.RatedAt, m.RatedAt), e.Rating, e.or(s.or(m.copyIn))})
 			}
 		}
 	}
 	for _, s := range in.Seasons {
-		out = append(out, entryIn{core.Ref{Kind: "season", IDs: s.IDs.core()}, s.WatchedAt, s.ListedAt, s.Notes, s.RatedAt, s.Rating})
+		out = append(out, entryIn{core.Ref{Kind: "season", IDs: s.IDs.core()}, s.WatchedAt, s.ListedAt, s.Notes, s.RatedAt, s.Rating, s.copyIn})
 	}
 	for _, e := range in.Episodes {
-		out = append(out, entryIn{core.Ref{Kind: "episode", IDs: e.IDs.core()}, e.WatchedAt, e.ListedAt, e.Notes, e.RatedAt, e.Rating})
+		out = append(out, entryIn{core.Ref{Kind: "episode", IDs: e.IDs.core()}, e.WatchedAt, e.ListedAt, e.Notes, e.RatedAt, e.Rating, e.copyIn})
 	}
 	return out
 }

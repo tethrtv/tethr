@@ -190,6 +190,29 @@ type JobRun struct {
 	RanAt time.Time
 }
 
+type LibraryCopy struct {
+	ID            int64
+	HouseholdID   int64
+	TitleID       int64
+	SeasonID      *int64
+	EpisodeID     *int64
+	MediaType     string
+	Resolution    *string
+	Hdr           *string
+	Audio         *string
+	AudioChannels *string
+	Is3d          bool
+	Source        string
+	AddedBy       *int64
+	ImportID      *int64
+	ServerID      *int64
+	SeenAt        *time.Time
+	LentTo        *string
+	LentAt        *time.Time
+	AddedAt       time.Time
+	UpdatedAt     time.Time
+}
+
 type List struct {
 	ID          int64
 	ProfileID   int64
@@ -239,14 +262,18 @@ type ListReport struct {
 }
 
 type MediaServer struct {
-	ID          int64
-	AccountID   int64
-	Kind        string
-	SecretHash  []byte
-	Name        *string
-	CreatedAt   time.Time
-	LastEventAt *time.Time
-	RevokedAt   *time.Time
+	ID                   int64
+	AccountID            int64
+	Kind                 string
+	SecretHash           []byte
+	Name                 *string
+	CreatedAt            time.Time
+	LastEventAt          *time.Time
+	RevokedAt            *time.Time
+	LibrarySync          *string
+	LibrarySyncStartedAt *time.Time
+	LibrarySyncItems     int32
+	LibrarySyncedAt      *time.Time
 }
 
 type MediaServerUser struct {

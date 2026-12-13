@@ -71,6 +71,7 @@ func toImport(i core.Import) Import {
 			Playback:    count(i.Summary.Playback),
 			Ratings:     count(i.Summary.Ratings),
 			Hidden:      count(i.Summary.Hidden),
+			Collection:  count(i.Summary.Collection),
 			ListEntries: count(i.Summary.ListEntries),
 			Lists:       lists,
 			ListRoom:    i.Summary.ListRoom,

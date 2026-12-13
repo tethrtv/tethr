@@ -1483,6 +1483,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the household owns
+         * @description The library belongs to the whole household, so every profile sees the same copies, except that kids profiles don't see titles marked adult or with sexual content. Plays, resume points and ratings are the profile's own. One entry per film or show, newest first unless sorted otherwise.
+         */
+        get: operations["listLibrary"];
+        put?: never;
+        /**
+         * Add copies
+         * @description A copy is a film, show, season or episode in one format. Adding an item again in a format it already has from the same source counts as existing, and updates its quality if that's changed. Kids and guest profiles can't change the library.
+         */
+        post: operations["addToLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The library as shelves
+         * @description Each shelf that has anything on it, with its first titles and counts, then up to six genres, most owned first.
+         */
+        get: operations["libraryShelves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pick something unwatched at random */
+        get: operations["pickFromLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/titles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the household knows about one title
+         * @description Who in the household has played it and how they rated it, this profile's latest play, how far through a show this profile is, and the lists it's on. It works for any title, owned or not.
+         */
+        get: operations["libraryDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a copy's format or quality */
+        put: operations["changeCopy"];
+        post?: never;
+        /** Remove a copy */
+        delete: operations["removeCopy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/copies/{id}/lent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a disc or tape as lent
+         * @description Only copies added by hand that aren't digital can be lent.
+         */
+        put: operations["lendCopy"];
+        post?: never;
+        /** Mark a lent copy as back */
+        delete: operations["returnCopy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/imports": {
         parameters: {
             query?: never;
@@ -1495,7 +1615,7 @@ export interface paths {
         put?: never;
         /**
          * Read a Trakt export or Simkl backup before importing it
-         * @description Send the zip from Trakt's data export, or the zip from Simkl's "Download backup", as the body. Tethr reads history, the watchlist, resume points, ratings, hidden items and, from Trakt, custom lists, and keeps them for 24 hours. Nothing is written until the import is applied, so check the counts and the unmatched list first. Everything else in the zip is ignored.
+         * @description Send the zip from Trakt's data export, or the zip from Simkl's "Download backup", as the body. Tethr reads history, the watchlist, resume points, ratings, hidden items and, from Trakt, custom lists and the collection, and keeps them for 24 hours. Nothing is written until the import is applied, so check the counts and the unmatched list first. Everything else in the zip is ignored.
          *
          *     Items are matched by their TMDB, IMDb and TVDB IDs. Anything without one of those is listed as unmatched rather than guessed. Simkl lists anime by its own seasons with anime-site IDs only, so anime episodes are listed as unmatched. Plays already in history at the same time are skipped, so importing the same file twice is safe.
          *
@@ -2913,6 +3033,154 @@ export interface components {
                 rated_at?: string;
             }[];
         };
+        /** @enum {string} */
+        LibraryFormat: "uhd" | "digital" | "bluray" | "hddvd" | "dvd" | "vcd" | "vhs" | "betamax" | "laserdisc";
+        /** @enum {string} */
+        LibraryShelfKey: "new" | "rewind" | "watchlist" | "new_season" | "unfinished" | "picks" | "rewatch" | "unwatched" | "nobody" | "twice" | "lent";
+        /** @description The same fields Trakt-compatible apps send for a collection. A 4K Blu-ray is `bluray` at `uhd_4k`. */
+        CopyDetails: {
+            /** @enum {string} */
+            media_type: "digital" | "bluray" | "hddvd" | "dvd" | "vcd" | "vhs" | "betamax" | "laserdisc";
+            /** @enum {string} */
+            resolution?: "uhd_4k" | "hd_1080p" | "hd_1080i" | "hd_720p" | "sd_480p" | "sd_480i" | "sd_576p" | "sd_576i";
+            /** @enum {string} */
+            hdr?: "dolby_vision" | "hdr10" | "hdr10_plus" | "hlg";
+            /** @enum {string} */
+            audio?: "lpcm" | "mp3" | "mp2" | "aac" | "ogg" | "ogg_opus" | "wma" | "flac" | "dts" | "dts_ma" | "dts_hr" | "dts_x" | "auro_3d" | "dolby_digital" | "dolby_digital_plus" | "dolby_digital_plus_atmos" | "dolby_atmos" | "dolby_truehd" | "dolby_prologic";
+            /** @enum {string} */
+            audio_channels?: "1.0" | "2.0" | "2.1" | "3.0" | "3.1" | "4.0" | "4.1" | "5.0" | "5.1" | "5.1.2" | "5.1.4" | "6.1" | "7.1" | "7.1.2" | "7.1.4" | "9.1" | "10.1";
+            "3d"?: boolean;
+        };
+        NewCopies: {
+            items: (components["schemas"]["CopyDetails"] & {
+                item: components["schemas"]["ItemRef"];
+            })[];
+        };
+        LibraryCopy: components["schemas"]["CopyDetails"] & {
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description `hand` is added on the website, `app` by an app, `import` from an export and `server` from a media server.
+             * @enum {string}
+             */
+            source: "hand" | "app" | "import" | "server";
+            /** @description Set when the copy is one season, or one episode of it. */
+            season?: number;
+            /** @description Set when the copy is one episode. */
+            episode?: number;
+            lent_to?: string;
+            /** Format: date-time */
+            lent_at?: string;
+            /** Format: date-time */
+            added_at: string;
+        };
+        OwnedSeason: {
+            number: number;
+            /** @description A copy covers the whole season. */
+            whole: boolean;
+            /** @description Episodes owned. */
+            have: number;
+            /** @description Episodes in the season, or 0 when Tethr doesn't know. */
+            of: number;
+        };
+        LibraryEntry: {
+            item: components["schemas"]["Item"];
+            /** @description Tethr's own genres for the title, as on title facts. */
+            genres?: string[];
+            /**
+             * Format: date-time
+             * @description When the first copy was added.
+             */
+            added_at: string;
+            /** Format: int64 */
+            plays: number;
+            /** @description Where this profile stopped, as a percentage, when it has a resume point. */
+            paused?: number;
+            rating?: number;
+            copies: components["schemas"]["LibraryCopy"][];
+            /** @description For a show, every numbered season Tethr knows of, including ones with nothing owned, plus specials when any are owned. */
+            seasons?: components["schemas"]["OwnedSeason"][];
+        };
+        LibraryPage: {
+            items: components["schemas"]["LibraryEntry"][];
+            total: number;
+            /** @description How many of them have a copy at 4K. */
+            uhd: number;
+            /** @description How many have a copy on tape. */
+            tape: number;
+            lent: number;
+            /** @description The total running time in minutes of the titles this profile has no plays of. Titles with no known running time don't count. */
+            unwatched_minutes: number;
+            /** @description How many of them this profile has played. */
+            watched: number;
+            /** @description The total running time in minutes of the ones nobody in the household has played. */
+            nobody_minutes: number;
+            page: number;
+            limit: number;
+        };
+        LibraryShelf: {
+            /** @enum {string} */
+            shelf: "new" | "rewind" | "watchlist" | "new_season" | "unfinished" | "picks" | "rewatch" | "unwatched" | "nobody" | "twice" | "lent" | "genre";
+            genre?: string;
+            page: components["schemas"]["LibraryPage"];
+        };
+        LibraryDetail: {
+            /** @description Everyone in the household, or just this profile for kids and guest profiles. */
+            household: components["schemas"]["HouseholdWatch"][];
+            /**
+             * Format: date-time
+             * @description This profile's latest play with a known date.
+             */
+            last_watched_at?: string;
+            /** @description The app that logged that play, when one did. */
+            last_app?: string;
+            show?: components["schemas"]["OwnedShowProgress"];
+            watchlist: boolean;
+            /** @description Household lists this profile can see that hold the title itself. */
+            lists: components["schemas"]["ListName"][];
+        };
+        HouseholdWatch: {
+            /** Format: int64 */
+            profile_id: number;
+            name: string;
+            /** @enum {string} */
+            kind: "owner" | "person" | "kids" | "guest";
+            /** Format: int64 */
+            plays: number;
+            /** Format: date-time */
+            last_watched_at?: string;
+            paused?: number;
+            rating?: number;
+            you: boolean;
+        };
+        OwnedShowProgress: {
+            /** @description Episodes aired, leaving out specials. */
+            aired: number;
+            /** @description How many of them this profile has played. */
+            watched: number;
+            next?: components["schemas"]["EpisodeNumber"];
+            /** @description The latest season with an aired episode. */
+            latest_season: number;
+            coming?: components["schemas"]["ComingSeason"];
+        };
+        EpisodeNumber: {
+            season: number;
+            number: number;
+        };
+        /** @description The next season, once one is announced. */
+        ComingSeason: {
+            season: number;
+            /**
+             * Format: date
+             * @description Only sent to Tethr's own website.
+             */
+            first_aired?: string;
+        };
+        ListName: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
         Export: {
             /** @enum {string} */
             format: "tethr";
@@ -2927,6 +3195,8 @@ export interface components {
             connections: components["schemas"]["Connection"][];
             /** @description Media servers sending plays, with who on each is matched to which profile. Their addresses aren't included. */
             media_servers: components["schemas"]["MediaServer"][];
+            /** @description Everything the household owns, with each copy, in title order. Plays and ratings on it are the owner's. */
+            library: components["schemas"]["LibraryEntry"][];
             profiles: components["schemas"]["ProfileExport"][];
         };
         ProfileExport: {
@@ -2972,6 +3242,7 @@ export interface components {
             playback: components["schemas"]["ImportCount"];
             ratings: components["schemas"]["ImportCount"];
             hidden: components["schemas"]["ImportCount"];
+            collection: components["schemas"]["ImportCount"];
             list_entries: components["schemas"]["ImportCount"];
             lists: components["schemas"]["ImportListSummary"][];
             /** @description How many more lists the profile had room for when the file was read. */
@@ -5762,6 +6033,289 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listLibrary: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+                type?: "movie" | "show";
+                /** @description Only titles with a copy in this format. `uhd` is any copy at 4K. */
+                format?: components["schemas"]["LibraryFormat"];
+                genre?: string;
+                /** @description Only this film or show. */
+                title_id?: number;
+                /** @description Words in the name. */
+                q?: string;
+                /** @description Only names starting with this letter, leaving out a leading "The", "A" or "An". `#` is anything else. */
+                letter?: string;
+                /** @description `new` is added in the last 30 days, `rewind` is stopped partway, `watchlist` is on your watchlist, `new_season` is a show with a season aired after the last one owned, `unfinished` is a show you've started with owned episodes left, `picks` is rated 9 or 10, `rewatch` is rated 8 or more and last watched over a year ago, `unwatched` has no plays and no resume point, `nobody` is unplayed by anyone in the household, `twice` has more than one copy of the whole title, and `lent` is lent out. Plays, resume points, ratings and watchlists are this profile's own. */
+                shelf?: components["schemas"]["LibraryShelfKey"];
+                sort?: "added" | "title" | "year" | "runtime" | "plays" | "rating";
+                /** @description Left out, titles run A to Z and everything else runs newest, longest or highest first. */
+                order?: "asc" | "desc";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    addToLibrary: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCopies"];
+            };
+        };
+        responses: {
+            /** @description What was added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    libraryShelves: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+                /** @description How many titles to send for each shelf. */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shelves */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryShelf"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    pickFromLibrary: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+                type?: "movie" | "show";
+                format?: components["schemas"]["LibraryFormat"];
+                genre?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Something this profile hasn't played */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryEntry"];
+                };
+            };
+            /** @description Every matching title has been started by this profile */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    libraryDetail: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    changeCopy: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyDetails"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    removeCopy: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    lendCopy: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Who has it, in up to 60 characters. */
+                    to: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Lent */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    returnCopy: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back on the shelf */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };

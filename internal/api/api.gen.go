@@ -44,6 +44,234 @@ func (e AutoListKind) Valid() bool {
 	}
 }
 
+// Defines values for CopyDetailsAudio.
+const (
+	CopyDetailsAudioAac                   CopyDetailsAudio = "aac"
+	CopyDetailsAudioAuro3d                CopyDetailsAudio = "auro_3d"
+	CopyDetailsAudioDolbyAtmos            CopyDetailsAudio = "dolby_atmos"
+	CopyDetailsAudioDolbyDigital          CopyDetailsAudio = "dolby_digital"
+	CopyDetailsAudioDolbyDigitalPlus      CopyDetailsAudio = "dolby_digital_plus"
+	CopyDetailsAudioDolbyDigitalPlusAtmos CopyDetailsAudio = "dolby_digital_plus_atmos"
+	CopyDetailsAudioDolbyPrologic         CopyDetailsAudio = "dolby_prologic"
+	CopyDetailsAudioDolbyTruehd           CopyDetailsAudio = "dolby_truehd"
+	CopyDetailsAudioDts                   CopyDetailsAudio = "dts"
+	CopyDetailsAudioDtsHr                 CopyDetailsAudio = "dts_hr"
+	CopyDetailsAudioDtsMa                 CopyDetailsAudio = "dts_ma"
+	CopyDetailsAudioDtsX                  CopyDetailsAudio = "dts_x"
+	CopyDetailsAudioFlac                  CopyDetailsAudio = "flac"
+	CopyDetailsAudioLpcm                  CopyDetailsAudio = "lpcm"
+	CopyDetailsAudioMp2                   CopyDetailsAudio = "mp2"
+	CopyDetailsAudioMp3                   CopyDetailsAudio = "mp3"
+	CopyDetailsAudioOgg                   CopyDetailsAudio = "ogg"
+	CopyDetailsAudioOggOpus               CopyDetailsAudio = "ogg_opus"
+	CopyDetailsAudioWma                   CopyDetailsAudio = "wma"
+)
+
+// Valid indicates whether the value is a known member of the CopyDetailsAudio enum.
+func (e CopyDetailsAudio) Valid() bool {
+	switch e {
+	case CopyDetailsAudioAac:
+		return true
+	case CopyDetailsAudioAuro3d:
+		return true
+	case CopyDetailsAudioDolbyAtmos:
+		return true
+	case CopyDetailsAudioDolbyDigital:
+		return true
+	case CopyDetailsAudioDolbyDigitalPlus:
+		return true
+	case CopyDetailsAudioDolbyDigitalPlusAtmos:
+		return true
+	case CopyDetailsAudioDolbyPrologic:
+		return true
+	case CopyDetailsAudioDolbyTruehd:
+		return true
+	case CopyDetailsAudioDts:
+		return true
+	case CopyDetailsAudioDtsHr:
+		return true
+	case CopyDetailsAudioDtsMa:
+		return true
+	case CopyDetailsAudioDtsX:
+		return true
+	case CopyDetailsAudioFlac:
+		return true
+	case CopyDetailsAudioLpcm:
+		return true
+	case CopyDetailsAudioMp2:
+		return true
+	case CopyDetailsAudioMp3:
+		return true
+	case CopyDetailsAudioOgg:
+		return true
+	case CopyDetailsAudioOggOpus:
+		return true
+	case CopyDetailsAudioWma:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CopyDetailsAudioChannels.
+const (
+	CopyDetailsAudioChannelsN10  CopyDetailsAudioChannels = "1.0"
+	CopyDetailsAudioChannelsN101 CopyDetailsAudioChannels = "10.1"
+	CopyDetailsAudioChannelsN20  CopyDetailsAudioChannels = "2.0"
+	CopyDetailsAudioChannelsN21  CopyDetailsAudioChannels = "2.1"
+	CopyDetailsAudioChannelsN30  CopyDetailsAudioChannels = "3.0"
+	CopyDetailsAudioChannelsN31  CopyDetailsAudioChannels = "3.1"
+	CopyDetailsAudioChannelsN40  CopyDetailsAudioChannels = "4.0"
+	CopyDetailsAudioChannelsN41  CopyDetailsAudioChannels = "4.1"
+	CopyDetailsAudioChannelsN50  CopyDetailsAudioChannels = "5.0"
+	CopyDetailsAudioChannelsN51  CopyDetailsAudioChannels = "5.1"
+	CopyDetailsAudioChannelsN512 CopyDetailsAudioChannels = "5.1.2"
+	CopyDetailsAudioChannelsN514 CopyDetailsAudioChannels = "5.1.4"
+	CopyDetailsAudioChannelsN61  CopyDetailsAudioChannels = "6.1"
+	CopyDetailsAudioChannelsN71  CopyDetailsAudioChannels = "7.1"
+	CopyDetailsAudioChannelsN712 CopyDetailsAudioChannels = "7.1.2"
+	CopyDetailsAudioChannelsN714 CopyDetailsAudioChannels = "7.1.4"
+	CopyDetailsAudioChannelsN91  CopyDetailsAudioChannels = "9.1"
+)
+
+// Valid indicates whether the value is a known member of the CopyDetailsAudioChannels enum.
+func (e CopyDetailsAudioChannels) Valid() bool {
+	switch e {
+	case CopyDetailsAudioChannelsN10:
+		return true
+	case CopyDetailsAudioChannelsN101:
+		return true
+	case CopyDetailsAudioChannelsN20:
+		return true
+	case CopyDetailsAudioChannelsN21:
+		return true
+	case CopyDetailsAudioChannelsN30:
+		return true
+	case CopyDetailsAudioChannelsN31:
+		return true
+	case CopyDetailsAudioChannelsN40:
+		return true
+	case CopyDetailsAudioChannelsN41:
+		return true
+	case CopyDetailsAudioChannelsN50:
+		return true
+	case CopyDetailsAudioChannelsN51:
+		return true
+	case CopyDetailsAudioChannelsN512:
+		return true
+	case CopyDetailsAudioChannelsN514:
+		return true
+	case CopyDetailsAudioChannelsN61:
+		return true
+	case CopyDetailsAudioChannelsN71:
+		return true
+	case CopyDetailsAudioChannelsN712:
+		return true
+	case CopyDetailsAudioChannelsN714:
+		return true
+	case CopyDetailsAudioChannelsN91:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CopyDetailsHdr.
+const (
+	CopyDetailsHdrDolbyVision CopyDetailsHdr = "dolby_vision"
+	CopyDetailsHdrHdr10       CopyDetailsHdr = "hdr10"
+	CopyDetailsHdrHdr10Plus   CopyDetailsHdr = "hdr10_plus"
+	CopyDetailsHdrHlg         CopyDetailsHdr = "hlg"
+)
+
+// Valid indicates whether the value is a known member of the CopyDetailsHdr enum.
+func (e CopyDetailsHdr) Valid() bool {
+	switch e {
+	case CopyDetailsHdrDolbyVision:
+		return true
+	case CopyDetailsHdrHdr10:
+		return true
+	case CopyDetailsHdrHdr10Plus:
+		return true
+	case CopyDetailsHdrHlg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CopyDetailsMediaType.
+const (
+	CopyDetailsMediaTypeBetamax   CopyDetailsMediaType = "betamax"
+	CopyDetailsMediaTypeBluray    CopyDetailsMediaType = "bluray"
+	CopyDetailsMediaTypeDigital   CopyDetailsMediaType = "digital"
+	CopyDetailsMediaTypeDvd       CopyDetailsMediaType = "dvd"
+	CopyDetailsMediaTypeHddvd     CopyDetailsMediaType = "hddvd"
+	CopyDetailsMediaTypeLaserdisc CopyDetailsMediaType = "laserdisc"
+	CopyDetailsMediaTypeVcd       CopyDetailsMediaType = "vcd"
+	CopyDetailsMediaTypeVhs       CopyDetailsMediaType = "vhs"
+)
+
+// Valid indicates whether the value is a known member of the CopyDetailsMediaType enum.
+func (e CopyDetailsMediaType) Valid() bool {
+	switch e {
+	case CopyDetailsMediaTypeBetamax:
+		return true
+	case CopyDetailsMediaTypeBluray:
+		return true
+	case CopyDetailsMediaTypeDigital:
+		return true
+	case CopyDetailsMediaTypeDvd:
+		return true
+	case CopyDetailsMediaTypeHddvd:
+		return true
+	case CopyDetailsMediaTypeLaserdisc:
+		return true
+	case CopyDetailsMediaTypeVcd:
+		return true
+	case CopyDetailsMediaTypeVhs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CopyDetailsResolution.
+const (
+	CopyDetailsResolutionHd1080i CopyDetailsResolution = "hd_1080i"
+	CopyDetailsResolutionHd1080p CopyDetailsResolution = "hd_1080p"
+	CopyDetailsResolutionHd720p  CopyDetailsResolution = "hd_720p"
+	CopyDetailsResolutionSd480i  CopyDetailsResolution = "sd_480i"
+	CopyDetailsResolutionSd480p  CopyDetailsResolution = "sd_480p"
+	CopyDetailsResolutionSd576i  CopyDetailsResolution = "sd_576i"
+	CopyDetailsResolutionSd576p  CopyDetailsResolution = "sd_576p"
+	CopyDetailsResolutionUhd4k   CopyDetailsResolution = "uhd_4k"
+)
+
+// Valid indicates whether the value is a known member of the CopyDetailsResolution enum.
+func (e CopyDetailsResolution) Valid() bool {
+	switch e {
+	case CopyDetailsResolutionHd1080i:
+		return true
+	case CopyDetailsResolutionHd1080p:
+		return true
+	case CopyDetailsResolutionHd720p:
+		return true
+	case CopyDetailsResolutionSd480i:
+		return true
+	case CopyDetailsResolutionSd480p:
+		return true
+	case CopyDetailsResolutionSd576i:
+		return true
+	case CopyDetailsResolutionSd576p:
+		return true
+	case CopyDetailsResolutionUhd4k:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExportFormat.
 const (
 	Tethr ExportFormat = "tethr"
@@ -71,6 +299,30 @@ func (e FollowedActivityKind) Valid() bool {
 	case FollowedActivityKindPlay:
 		return true
 	case FollowedActivityKindRating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HouseholdWatchKind.
+const (
+	HouseholdWatchKindGuest  HouseholdWatchKind = "guest"
+	HouseholdWatchKindKids   HouseholdWatchKind = "kids"
+	HouseholdWatchKindOwner  HouseholdWatchKind = "owner"
+	HouseholdWatchKindPerson HouseholdWatchKind = "person"
+)
+
+// Valid indicates whether the value is a known member of the HouseholdWatchKind enum.
+func (e HouseholdWatchKind) Valid() bool {
+	switch e {
+	case HouseholdWatchKindGuest:
+		return true
+	case HouseholdWatchKindKids:
+		return true
+	case HouseholdWatchKindOwner:
+		return true
+	case HouseholdWatchKindPerson:
 		return true
 	default:
 		return false
@@ -236,6 +488,390 @@ func (e ItemRefType) Valid() bool {
 	}
 }
 
+// Defines values for LibraryCopyAudio.
+const (
+	LibraryCopyAudioAac                   LibraryCopyAudio = "aac"
+	LibraryCopyAudioAuro3d                LibraryCopyAudio = "auro_3d"
+	LibraryCopyAudioDolbyAtmos            LibraryCopyAudio = "dolby_atmos"
+	LibraryCopyAudioDolbyDigital          LibraryCopyAudio = "dolby_digital"
+	LibraryCopyAudioDolbyDigitalPlus      LibraryCopyAudio = "dolby_digital_plus"
+	LibraryCopyAudioDolbyDigitalPlusAtmos LibraryCopyAudio = "dolby_digital_plus_atmos"
+	LibraryCopyAudioDolbyPrologic         LibraryCopyAudio = "dolby_prologic"
+	LibraryCopyAudioDolbyTruehd           LibraryCopyAudio = "dolby_truehd"
+	LibraryCopyAudioDts                   LibraryCopyAudio = "dts"
+	LibraryCopyAudioDtsHr                 LibraryCopyAudio = "dts_hr"
+	LibraryCopyAudioDtsMa                 LibraryCopyAudio = "dts_ma"
+	LibraryCopyAudioDtsX                  LibraryCopyAudio = "dts_x"
+	LibraryCopyAudioFlac                  LibraryCopyAudio = "flac"
+	LibraryCopyAudioLpcm                  LibraryCopyAudio = "lpcm"
+	LibraryCopyAudioMp2                   LibraryCopyAudio = "mp2"
+	LibraryCopyAudioMp3                   LibraryCopyAudio = "mp3"
+	LibraryCopyAudioOgg                   LibraryCopyAudio = "ogg"
+	LibraryCopyAudioOggOpus               LibraryCopyAudio = "ogg_opus"
+	LibraryCopyAudioWma                   LibraryCopyAudio = "wma"
+)
+
+// Valid indicates whether the value is a known member of the LibraryCopyAudio enum.
+func (e LibraryCopyAudio) Valid() bool {
+	switch e {
+	case LibraryCopyAudioAac:
+		return true
+	case LibraryCopyAudioAuro3d:
+		return true
+	case LibraryCopyAudioDolbyAtmos:
+		return true
+	case LibraryCopyAudioDolbyDigital:
+		return true
+	case LibraryCopyAudioDolbyDigitalPlus:
+		return true
+	case LibraryCopyAudioDolbyDigitalPlusAtmos:
+		return true
+	case LibraryCopyAudioDolbyPrologic:
+		return true
+	case LibraryCopyAudioDolbyTruehd:
+		return true
+	case LibraryCopyAudioDts:
+		return true
+	case LibraryCopyAudioDtsHr:
+		return true
+	case LibraryCopyAudioDtsMa:
+		return true
+	case LibraryCopyAudioDtsX:
+		return true
+	case LibraryCopyAudioFlac:
+		return true
+	case LibraryCopyAudioLpcm:
+		return true
+	case LibraryCopyAudioMp2:
+		return true
+	case LibraryCopyAudioMp3:
+		return true
+	case LibraryCopyAudioOgg:
+		return true
+	case LibraryCopyAudioOggOpus:
+		return true
+	case LibraryCopyAudioWma:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryCopyAudioChannels.
+const (
+	LibraryCopyAudioChannelsN10  LibraryCopyAudioChannels = "1.0"
+	LibraryCopyAudioChannelsN101 LibraryCopyAudioChannels = "10.1"
+	LibraryCopyAudioChannelsN20  LibraryCopyAudioChannels = "2.0"
+	LibraryCopyAudioChannelsN21  LibraryCopyAudioChannels = "2.1"
+	LibraryCopyAudioChannelsN30  LibraryCopyAudioChannels = "3.0"
+	LibraryCopyAudioChannelsN31  LibraryCopyAudioChannels = "3.1"
+	LibraryCopyAudioChannelsN40  LibraryCopyAudioChannels = "4.0"
+	LibraryCopyAudioChannelsN41  LibraryCopyAudioChannels = "4.1"
+	LibraryCopyAudioChannelsN50  LibraryCopyAudioChannels = "5.0"
+	LibraryCopyAudioChannelsN51  LibraryCopyAudioChannels = "5.1"
+	LibraryCopyAudioChannelsN512 LibraryCopyAudioChannels = "5.1.2"
+	LibraryCopyAudioChannelsN514 LibraryCopyAudioChannels = "5.1.4"
+	LibraryCopyAudioChannelsN61  LibraryCopyAudioChannels = "6.1"
+	LibraryCopyAudioChannelsN71  LibraryCopyAudioChannels = "7.1"
+	LibraryCopyAudioChannelsN712 LibraryCopyAudioChannels = "7.1.2"
+	LibraryCopyAudioChannelsN714 LibraryCopyAudioChannels = "7.1.4"
+	LibraryCopyAudioChannelsN91  LibraryCopyAudioChannels = "9.1"
+)
+
+// Valid indicates whether the value is a known member of the LibraryCopyAudioChannels enum.
+func (e LibraryCopyAudioChannels) Valid() bool {
+	switch e {
+	case LibraryCopyAudioChannelsN10:
+		return true
+	case LibraryCopyAudioChannelsN101:
+		return true
+	case LibraryCopyAudioChannelsN20:
+		return true
+	case LibraryCopyAudioChannelsN21:
+		return true
+	case LibraryCopyAudioChannelsN30:
+		return true
+	case LibraryCopyAudioChannelsN31:
+		return true
+	case LibraryCopyAudioChannelsN40:
+		return true
+	case LibraryCopyAudioChannelsN41:
+		return true
+	case LibraryCopyAudioChannelsN50:
+		return true
+	case LibraryCopyAudioChannelsN51:
+		return true
+	case LibraryCopyAudioChannelsN512:
+		return true
+	case LibraryCopyAudioChannelsN514:
+		return true
+	case LibraryCopyAudioChannelsN61:
+		return true
+	case LibraryCopyAudioChannelsN71:
+		return true
+	case LibraryCopyAudioChannelsN712:
+		return true
+	case LibraryCopyAudioChannelsN714:
+		return true
+	case LibraryCopyAudioChannelsN91:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryCopyHdr.
+const (
+	LibraryCopyHdrDolbyVision LibraryCopyHdr = "dolby_vision"
+	LibraryCopyHdrHdr10       LibraryCopyHdr = "hdr10"
+	LibraryCopyHdrHdr10Plus   LibraryCopyHdr = "hdr10_plus"
+	LibraryCopyHdrHlg         LibraryCopyHdr = "hlg"
+)
+
+// Valid indicates whether the value is a known member of the LibraryCopyHdr enum.
+func (e LibraryCopyHdr) Valid() bool {
+	switch e {
+	case LibraryCopyHdrDolbyVision:
+		return true
+	case LibraryCopyHdrHdr10:
+		return true
+	case LibraryCopyHdrHdr10Plus:
+		return true
+	case LibraryCopyHdrHlg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryCopyMediaType.
+const (
+	LibraryCopyMediaTypeBetamax   LibraryCopyMediaType = "betamax"
+	LibraryCopyMediaTypeBluray    LibraryCopyMediaType = "bluray"
+	LibraryCopyMediaTypeDigital   LibraryCopyMediaType = "digital"
+	LibraryCopyMediaTypeDvd       LibraryCopyMediaType = "dvd"
+	LibraryCopyMediaTypeHddvd     LibraryCopyMediaType = "hddvd"
+	LibraryCopyMediaTypeLaserdisc LibraryCopyMediaType = "laserdisc"
+	LibraryCopyMediaTypeVcd       LibraryCopyMediaType = "vcd"
+	LibraryCopyMediaTypeVhs       LibraryCopyMediaType = "vhs"
+)
+
+// Valid indicates whether the value is a known member of the LibraryCopyMediaType enum.
+func (e LibraryCopyMediaType) Valid() bool {
+	switch e {
+	case LibraryCopyMediaTypeBetamax:
+		return true
+	case LibraryCopyMediaTypeBluray:
+		return true
+	case LibraryCopyMediaTypeDigital:
+		return true
+	case LibraryCopyMediaTypeDvd:
+		return true
+	case LibraryCopyMediaTypeHddvd:
+		return true
+	case LibraryCopyMediaTypeLaserdisc:
+		return true
+	case LibraryCopyMediaTypeVcd:
+		return true
+	case LibraryCopyMediaTypeVhs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryCopyResolution.
+const (
+	LibraryCopyResolutionHd1080i LibraryCopyResolution = "hd_1080i"
+	LibraryCopyResolutionHd1080p LibraryCopyResolution = "hd_1080p"
+	LibraryCopyResolutionHd720p  LibraryCopyResolution = "hd_720p"
+	LibraryCopyResolutionSd480i  LibraryCopyResolution = "sd_480i"
+	LibraryCopyResolutionSd480p  LibraryCopyResolution = "sd_480p"
+	LibraryCopyResolutionSd576i  LibraryCopyResolution = "sd_576i"
+	LibraryCopyResolutionSd576p  LibraryCopyResolution = "sd_576p"
+	LibraryCopyResolutionUhd4k   LibraryCopyResolution = "uhd_4k"
+)
+
+// Valid indicates whether the value is a known member of the LibraryCopyResolution enum.
+func (e LibraryCopyResolution) Valid() bool {
+	switch e {
+	case LibraryCopyResolutionHd1080i:
+		return true
+	case LibraryCopyResolutionHd1080p:
+		return true
+	case LibraryCopyResolutionHd720p:
+		return true
+	case LibraryCopyResolutionSd480i:
+		return true
+	case LibraryCopyResolutionSd480p:
+		return true
+	case LibraryCopyResolutionSd576i:
+		return true
+	case LibraryCopyResolutionSd576p:
+		return true
+	case LibraryCopyResolutionUhd4k:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryCopySource.
+const (
+	LibraryCopySourceApp    LibraryCopySource = "app"
+	LibraryCopySourceHand   LibraryCopySource = "hand"
+	LibraryCopySourceImport LibraryCopySource = "import"
+	LibraryCopySourceServer LibraryCopySource = "server"
+)
+
+// Valid indicates whether the value is a known member of the LibraryCopySource enum.
+func (e LibraryCopySource) Valid() bool {
+	switch e {
+	case LibraryCopySourceApp:
+		return true
+	case LibraryCopySourceHand:
+		return true
+	case LibraryCopySourceImport:
+		return true
+	case LibraryCopySourceServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryFormat.
+const (
+	LibraryFormatBetamax   LibraryFormat = "betamax"
+	LibraryFormatBluray    LibraryFormat = "bluray"
+	LibraryFormatDigital   LibraryFormat = "digital"
+	LibraryFormatDvd       LibraryFormat = "dvd"
+	LibraryFormatHddvd     LibraryFormat = "hddvd"
+	LibraryFormatLaserdisc LibraryFormat = "laserdisc"
+	LibraryFormatUhd       LibraryFormat = "uhd"
+	LibraryFormatVcd       LibraryFormat = "vcd"
+	LibraryFormatVhs       LibraryFormat = "vhs"
+)
+
+// Valid indicates whether the value is a known member of the LibraryFormat enum.
+func (e LibraryFormat) Valid() bool {
+	switch e {
+	case LibraryFormatBetamax:
+		return true
+	case LibraryFormatBluray:
+		return true
+	case LibraryFormatDigital:
+		return true
+	case LibraryFormatDvd:
+		return true
+	case LibraryFormatHddvd:
+		return true
+	case LibraryFormatLaserdisc:
+		return true
+	case LibraryFormatUhd:
+		return true
+	case LibraryFormatVcd:
+		return true
+	case LibraryFormatVhs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryShelfShelf.
+const (
+	LibraryShelfShelfGenre      LibraryShelfShelf = "genre"
+	LibraryShelfShelfLent       LibraryShelfShelf = "lent"
+	LibraryShelfShelfNew        LibraryShelfShelf = "new"
+	LibraryShelfShelfNewSeason  LibraryShelfShelf = "new_season"
+	LibraryShelfShelfNobody     LibraryShelfShelf = "nobody"
+	LibraryShelfShelfPicks      LibraryShelfShelf = "picks"
+	LibraryShelfShelfRewatch    LibraryShelfShelf = "rewatch"
+	LibraryShelfShelfRewind     LibraryShelfShelf = "rewind"
+	LibraryShelfShelfTwice      LibraryShelfShelf = "twice"
+	LibraryShelfShelfUnfinished LibraryShelfShelf = "unfinished"
+	LibraryShelfShelfUnwatched  LibraryShelfShelf = "unwatched"
+	LibraryShelfShelfWatchlist  LibraryShelfShelf = "watchlist"
+)
+
+// Valid indicates whether the value is a known member of the LibraryShelfShelf enum.
+func (e LibraryShelfShelf) Valid() bool {
+	switch e {
+	case LibraryShelfShelfGenre:
+		return true
+	case LibraryShelfShelfLent:
+		return true
+	case LibraryShelfShelfNew:
+		return true
+	case LibraryShelfShelfNewSeason:
+		return true
+	case LibraryShelfShelfNobody:
+		return true
+	case LibraryShelfShelfPicks:
+		return true
+	case LibraryShelfShelfRewatch:
+		return true
+	case LibraryShelfShelfRewind:
+		return true
+	case LibraryShelfShelfTwice:
+		return true
+	case LibraryShelfShelfUnfinished:
+		return true
+	case LibraryShelfShelfUnwatched:
+		return true
+	case LibraryShelfShelfWatchlist:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LibraryShelfKey.
+const (
+	LibraryShelfKeyLent       LibraryShelfKey = "lent"
+	LibraryShelfKeyNew        LibraryShelfKey = "new"
+	LibraryShelfKeyNewSeason  LibraryShelfKey = "new_season"
+	LibraryShelfKeyNobody     LibraryShelfKey = "nobody"
+	LibraryShelfKeyPicks      LibraryShelfKey = "picks"
+	LibraryShelfKeyRewatch    LibraryShelfKey = "rewatch"
+	LibraryShelfKeyRewind     LibraryShelfKey = "rewind"
+	LibraryShelfKeyTwice      LibraryShelfKey = "twice"
+	LibraryShelfKeyUnfinished LibraryShelfKey = "unfinished"
+	LibraryShelfKeyUnwatched  LibraryShelfKey = "unwatched"
+	LibraryShelfKeyWatchlist  LibraryShelfKey = "watchlist"
+)
+
+// Valid indicates whether the value is a known member of the LibraryShelfKey enum.
+func (e LibraryShelfKey) Valid() bool {
+	switch e {
+	case LibraryShelfKeyLent:
+		return true
+	case LibraryShelfKeyNew:
+		return true
+	case LibraryShelfKeyNewSeason:
+		return true
+	case LibraryShelfKeyNobody:
+		return true
+	case LibraryShelfKeyPicks:
+		return true
+	case LibraryShelfKeyRewatch:
+		return true
+	case LibraryShelfKeyRewind:
+		return true
+	case LibraryShelfKeyTwice:
+		return true
+	case LibraryShelfKeyUnfinished:
+		return true
+	case LibraryShelfKeyUnwatched:
+		return true
+	case LibraryShelfKeyWatchlist:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAccess.
 const (
 	ListAccessHousehold ListAccess = "household"
@@ -322,16 +958,16 @@ func (e ListSortBy) Valid() bool {
 
 // Defines values for ListSortHow.
 const (
-	Asc  ListSortHow = "asc"
-	Desc ListSortHow = "desc"
+	ListSortHowAsc  ListSortHow = "asc"
+	ListSortHowDesc ListSortHow = "desc"
 )
 
 // Valid indicates whether the value is a known member of the ListSortHow enum.
 func (e ListSortHow) Valid() bool {
 	switch e {
-	case Asc:
+	case ListSortHowAsc:
 		return true
-	case Desc:
+	case ListSortHowDesc:
 		return true
 	default:
 		return false
@@ -353,6 +989,234 @@ func (e MediaServerKind) Valid() bool {
 	case MediaServerKindJellyfin:
 		return true
 	case MediaServerKindPlex:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NewCopiesItemsAudio.
+const (
+	NewCopiesItemsAudioAac                   NewCopiesItemsAudio = "aac"
+	NewCopiesItemsAudioAuro3d                NewCopiesItemsAudio = "auro_3d"
+	NewCopiesItemsAudioDolbyAtmos            NewCopiesItemsAudio = "dolby_atmos"
+	NewCopiesItemsAudioDolbyDigital          NewCopiesItemsAudio = "dolby_digital"
+	NewCopiesItemsAudioDolbyDigitalPlus      NewCopiesItemsAudio = "dolby_digital_plus"
+	NewCopiesItemsAudioDolbyDigitalPlusAtmos NewCopiesItemsAudio = "dolby_digital_plus_atmos"
+	NewCopiesItemsAudioDolbyPrologic         NewCopiesItemsAudio = "dolby_prologic"
+	NewCopiesItemsAudioDolbyTruehd           NewCopiesItemsAudio = "dolby_truehd"
+	NewCopiesItemsAudioDts                   NewCopiesItemsAudio = "dts"
+	NewCopiesItemsAudioDtsHr                 NewCopiesItemsAudio = "dts_hr"
+	NewCopiesItemsAudioDtsMa                 NewCopiesItemsAudio = "dts_ma"
+	NewCopiesItemsAudioDtsX                  NewCopiesItemsAudio = "dts_x"
+	NewCopiesItemsAudioFlac                  NewCopiesItemsAudio = "flac"
+	NewCopiesItemsAudioLpcm                  NewCopiesItemsAudio = "lpcm"
+	NewCopiesItemsAudioMp2                   NewCopiesItemsAudio = "mp2"
+	NewCopiesItemsAudioMp3                   NewCopiesItemsAudio = "mp3"
+	NewCopiesItemsAudioOgg                   NewCopiesItemsAudio = "ogg"
+	NewCopiesItemsAudioOggOpus               NewCopiesItemsAudio = "ogg_opus"
+	NewCopiesItemsAudioWma                   NewCopiesItemsAudio = "wma"
+)
+
+// Valid indicates whether the value is a known member of the NewCopiesItemsAudio enum.
+func (e NewCopiesItemsAudio) Valid() bool {
+	switch e {
+	case NewCopiesItemsAudioAac:
+		return true
+	case NewCopiesItemsAudioAuro3d:
+		return true
+	case NewCopiesItemsAudioDolbyAtmos:
+		return true
+	case NewCopiesItemsAudioDolbyDigital:
+		return true
+	case NewCopiesItemsAudioDolbyDigitalPlus:
+		return true
+	case NewCopiesItemsAudioDolbyDigitalPlusAtmos:
+		return true
+	case NewCopiesItemsAudioDolbyPrologic:
+		return true
+	case NewCopiesItemsAudioDolbyTruehd:
+		return true
+	case NewCopiesItemsAudioDts:
+		return true
+	case NewCopiesItemsAudioDtsHr:
+		return true
+	case NewCopiesItemsAudioDtsMa:
+		return true
+	case NewCopiesItemsAudioDtsX:
+		return true
+	case NewCopiesItemsAudioFlac:
+		return true
+	case NewCopiesItemsAudioLpcm:
+		return true
+	case NewCopiesItemsAudioMp2:
+		return true
+	case NewCopiesItemsAudioMp3:
+		return true
+	case NewCopiesItemsAudioOgg:
+		return true
+	case NewCopiesItemsAudioOggOpus:
+		return true
+	case NewCopiesItemsAudioWma:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NewCopiesItemsAudioChannels.
+const (
+	NewCopiesItemsAudioChannelsN10  NewCopiesItemsAudioChannels = "1.0"
+	NewCopiesItemsAudioChannelsN101 NewCopiesItemsAudioChannels = "10.1"
+	NewCopiesItemsAudioChannelsN20  NewCopiesItemsAudioChannels = "2.0"
+	NewCopiesItemsAudioChannelsN21  NewCopiesItemsAudioChannels = "2.1"
+	NewCopiesItemsAudioChannelsN30  NewCopiesItemsAudioChannels = "3.0"
+	NewCopiesItemsAudioChannelsN31  NewCopiesItemsAudioChannels = "3.1"
+	NewCopiesItemsAudioChannelsN40  NewCopiesItemsAudioChannels = "4.0"
+	NewCopiesItemsAudioChannelsN41  NewCopiesItemsAudioChannels = "4.1"
+	NewCopiesItemsAudioChannelsN50  NewCopiesItemsAudioChannels = "5.0"
+	NewCopiesItemsAudioChannelsN51  NewCopiesItemsAudioChannels = "5.1"
+	NewCopiesItemsAudioChannelsN512 NewCopiesItemsAudioChannels = "5.1.2"
+	NewCopiesItemsAudioChannelsN514 NewCopiesItemsAudioChannels = "5.1.4"
+	NewCopiesItemsAudioChannelsN61  NewCopiesItemsAudioChannels = "6.1"
+	NewCopiesItemsAudioChannelsN71  NewCopiesItemsAudioChannels = "7.1"
+	NewCopiesItemsAudioChannelsN712 NewCopiesItemsAudioChannels = "7.1.2"
+	NewCopiesItemsAudioChannelsN714 NewCopiesItemsAudioChannels = "7.1.4"
+	NewCopiesItemsAudioChannelsN91  NewCopiesItemsAudioChannels = "9.1"
+)
+
+// Valid indicates whether the value is a known member of the NewCopiesItemsAudioChannels enum.
+func (e NewCopiesItemsAudioChannels) Valid() bool {
+	switch e {
+	case NewCopiesItemsAudioChannelsN10:
+		return true
+	case NewCopiesItemsAudioChannelsN101:
+		return true
+	case NewCopiesItemsAudioChannelsN20:
+		return true
+	case NewCopiesItemsAudioChannelsN21:
+		return true
+	case NewCopiesItemsAudioChannelsN30:
+		return true
+	case NewCopiesItemsAudioChannelsN31:
+		return true
+	case NewCopiesItemsAudioChannelsN40:
+		return true
+	case NewCopiesItemsAudioChannelsN41:
+		return true
+	case NewCopiesItemsAudioChannelsN50:
+		return true
+	case NewCopiesItemsAudioChannelsN51:
+		return true
+	case NewCopiesItemsAudioChannelsN512:
+		return true
+	case NewCopiesItemsAudioChannelsN514:
+		return true
+	case NewCopiesItemsAudioChannelsN61:
+		return true
+	case NewCopiesItemsAudioChannelsN71:
+		return true
+	case NewCopiesItemsAudioChannelsN712:
+		return true
+	case NewCopiesItemsAudioChannelsN714:
+		return true
+	case NewCopiesItemsAudioChannelsN91:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NewCopiesItemsHdr.
+const (
+	NewCopiesItemsHdrDolbyVision NewCopiesItemsHdr = "dolby_vision"
+	NewCopiesItemsHdrHdr10       NewCopiesItemsHdr = "hdr10"
+	NewCopiesItemsHdrHdr10Plus   NewCopiesItemsHdr = "hdr10_plus"
+	NewCopiesItemsHdrHlg         NewCopiesItemsHdr = "hlg"
+)
+
+// Valid indicates whether the value is a known member of the NewCopiesItemsHdr enum.
+func (e NewCopiesItemsHdr) Valid() bool {
+	switch e {
+	case NewCopiesItemsHdrDolbyVision:
+		return true
+	case NewCopiesItemsHdrHdr10:
+		return true
+	case NewCopiesItemsHdrHdr10Plus:
+		return true
+	case NewCopiesItemsHdrHlg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NewCopiesItemsMediaType.
+const (
+	NewCopiesItemsMediaTypeBetamax   NewCopiesItemsMediaType = "betamax"
+	NewCopiesItemsMediaTypeBluray    NewCopiesItemsMediaType = "bluray"
+	NewCopiesItemsMediaTypeDigital   NewCopiesItemsMediaType = "digital"
+	NewCopiesItemsMediaTypeDvd       NewCopiesItemsMediaType = "dvd"
+	NewCopiesItemsMediaTypeHddvd     NewCopiesItemsMediaType = "hddvd"
+	NewCopiesItemsMediaTypeLaserdisc NewCopiesItemsMediaType = "laserdisc"
+	NewCopiesItemsMediaTypeVcd       NewCopiesItemsMediaType = "vcd"
+	NewCopiesItemsMediaTypeVhs       NewCopiesItemsMediaType = "vhs"
+)
+
+// Valid indicates whether the value is a known member of the NewCopiesItemsMediaType enum.
+func (e NewCopiesItemsMediaType) Valid() bool {
+	switch e {
+	case NewCopiesItemsMediaTypeBetamax:
+		return true
+	case NewCopiesItemsMediaTypeBluray:
+		return true
+	case NewCopiesItemsMediaTypeDigital:
+		return true
+	case NewCopiesItemsMediaTypeDvd:
+		return true
+	case NewCopiesItemsMediaTypeHddvd:
+		return true
+	case NewCopiesItemsMediaTypeLaserdisc:
+		return true
+	case NewCopiesItemsMediaTypeVcd:
+		return true
+	case NewCopiesItemsMediaTypeVhs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NewCopiesItemsResolution.
+const (
+	NewCopiesItemsResolutionHd1080i NewCopiesItemsResolution = "hd_1080i"
+	NewCopiesItemsResolutionHd1080p NewCopiesItemsResolution = "hd_1080p"
+	NewCopiesItemsResolutionHd720p  NewCopiesItemsResolution = "hd_720p"
+	NewCopiesItemsResolutionSd480i  NewCopiesItemsResolution = "sd_480i"
+	NewCopiesItemsResolutionSd480p  NewCopiesItemsResolution = "sd_480p"
+	NewCopiesItemsResolutionSd576i  NewCopiesItemsResolution = "sd_576i"
+	NewCopiesItemsResolutionSd576p  NewCopiesItemsResolution = "sd_576p"
+	NewCopiesItemsResolutionUhd4k   NewCopiesItemsResolution = "uhd_4k"
+)
+
+// Valid indicates whether the value is a known member of the NewCopiesItemsResolution enum.
+func (e NewCopiesItemsResolution) Valid() bool {
+	switch e {
+	case NewCopiesItemsResolutionHd1080i:
+		return true
+	case NewCopiesItemsResolutionHd1080p:
+		return true
+	case NewCopiesItemsResolutionHd720p:
+		return true
+	case NewCopiesItemsResolutionSd480i:
+		return true
+	case NewCopiesItemsResolutionSd480p:
+		return true
+	case NewCopiesItemsResolutionSd576i:
+		return true
+	case NewCopiesItemsResolutionSd576p:
+		return true
+	case NewCopiesItemsResolutionUhd4k:
 		return true
 	default:
 		return false
@@ -890,6 +1754,90 @@ func (e ListHistoryParamsType) Valid() bool {
 	case ListHistoryParamsTypeEpisode:
 		return true
 	case ListHistoryParamsTypeMovie:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListLibraryParamsType.
+const (
+	ListLibraryParamsTypeMovie ListLibraryParamsType = "movie"
+	ListLibraryParamsTypeShow  ListLibraryParamsType = "show"
+)
+
+// Valid indicates whether the value is a known member of the ListLibraryParamsType enum.
+func (e ListLibraryParamsType) Valid() bool {
+	switch e {
+	case ListLibraryParamsTypeMovie:
+		return true
+	case ListLibraryParamsTypeShow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListLibraryParamsSort.
+const (
+	ListLibraryParamsSortAdded   ListLibraryParamsSort = "added"
+	ListLibraryParamsSortPlays   ListLibraryParamsSort = "plays"
+	ListLibraryParamsSortRating  ListLibraryParamsSort = "rating"
+	ListLibraryParamsSortRuntime ListLibraryParamsSort = "runtime"
+	ListLibraryParamsSortTitle   ListLibraryParamsSort = "title"
+	ListLibraryParamsSortYear    ListLibraryParamsSort = "year"
+)
+
+// Valid indicates whether the value is a known member of the ListLibraryParamsSort enum.
+func (e ListLibraryParamsSort) Valid() bool {
+	switch e {
+	case ListLibraryParamsSortAdded:
+		return true
+	case ListLibraryParamsSortPlays:
+		return true
+	case ListLibraryParamsSortRating:
+		return true
+	case ListLibraryParamsSortRuntime:
+		return true
+	case ListLibraryParamsSortTitle:
+		return true
+	case ListLibraryParamsSortYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListLibraryParamsOrder.
+const (
+	ListLibraryParamsOrderAsc  ListLibraryParamsOrder = "asc"
+	ListLibraryParamsOrderDesc ListLibraryParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListLibraryParamsOrder enum.
+func (e ListLibraryParamsOrder) Valid() bool {
+	switch e {
+	case ListLibraryParamsOrderAsc:
+		return true
+	case ListLibraryParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PickFromLibraryParamsType.
+const (
+	PickFromLibraryParamsTypeMovie PickFromLibraryParamsType = "movie"
+	PickFromLibraryParamsTypeShow  PickFromLibraryParamsType = "show"
+)
+
+// Valid indicates whether the value is a known member of the PickFromLibraryParamsType enum.
+func (e PickFromLibraryParamsType) Valid() bool {
+	switch e {
+	case PickFromLibraryParamsTypeMovie:
+		return true
+	case PickFromLibraryParamsTypeShow:
 		return true
 	default:
 		return false
@@ -1482,6 +2430,13 @@ type BusiestDay struct {
 	Plays     int                `json:"plays"`
 }
 
+// ComingSeason The next season, once one is announced.
+type ComingSeason struct {
+	// FirstAired Only sent to Tethr's own website.
+	FirstAired *openapi_types.Date `json:"first_aired,omitempty"`
+	Season     int                 `json:"season"`
+}
+
 // Company defines model for Company.
 type Company struct {
 	Name     string `json:"name"`
@@ -1519,6 +2474,31 @@ type Connection struct {
 type ConnectionChanges struct {
 	Label string `json:"label"`
 }
+
+// CopyDetails The same fields Trakt-compatible apps send for a collection. A 4K Blu-ray is `bluray` at `uhd_4k`.
+type CopyDetails struct {
+	N3d           *bool                     `json:"3d,omitempty"`
+	Audio         *CopyDetailsAudio         `json:"audio,omitempty"`
+	AudioChannels *CopyDetailsAudioChannels `json:"audio_channels,omitempty"`
+	Hdr           *CopyDetailsHdr           `json:"hdr,omitempty"`
+	MediaType     CopyDetailsMediaType      `json:"media_type"`
+	Resolution    *CopyDetailsResolution    `json:"resolution,omitempty"`
+}
+
+// CopyDetailsAudio defines model for CopyDetails.Audio.
+type CopyDetailsAudio string
+
+// CopyDetailsAudioChannels defines model for CopyDetails.AudioChannels.
+type CopyDetailsAudioChannels string
+
+// CopyDetailsHdr defines model for CopyDetails.Hdr.
+type CopyDetailsHdr string
+
+// CopyDetailsMediaType defines model for CopyDetails.MediaType.
+type CopyDetailsMediaType string
+
+// CopyDetailsResolution defines model for CopyDetails.Resolution.
+type CopyDetailsResolution string
 
 // DeveloperApp defines model for DeveloperApp.
 type DeveloperApp struct {
@@ -1601,6 +2581,12 @@ type EpisodeDetail struct {
 	Watches []Play `json:"watches"`
 }
 
+// EpisodeNumber defines model for EpisodeNumber.
+type EpisodeNumber struct {
+	Number int `json:"number"`
+	Season int `json:"season"`
+}
+
 // EpisodeOrderChoice defines model for EpisodeOrderChoice.
 type EpisodeOrderChoice struct {
 	// TmdbGroup The TMDB episode group ID.
@@ -1618,6 +2604,9 @@ type Export struct {
 	Connections []Connection `json:"connections"`
 	ExportedAt  time.Time    `json:"exported_at"`
 	Format      ExportFormat `json:"format"`
+
+	// Library Everything the household owns, with each copy, in title order. Plays and ratings on it are the owner's.
+	Library []LibraryEntry `json:"library"`
 
 	// MediaServers Media servers sending plays, with who on each is matched to which profile. Their addresses aren't included.
 	MediaServers []MediaServer   `json:"media_servers"`
@@ -1675,6 +2664,21 @@ type HistoryPage struct {
 	Page  int     `json:"page"`
 	Total int64   `json:"total"`
 }
+
+// HouseholdWatch defines model for HouseholdWatch.
+type HouseholdWatch struct {
+	Kind          HouseholdWatchKind `json:"kind"`
+	LastWatchedAt *time.Time         `json:"last_watched_at,omitempty"`
+	Name          string             `json:"name"`
+	Paused        *float32           `json:"paused,omitempty"`
+	Plays         int64              `json:"plays"`
+	ProfileId     int64              `json:"profile_id"`
+	Rating        *int               `json:"rating,omitempty"`
+	You           bool               `json:"you"`
+}
+
+// HouseholdWatchKind defines model for HouseholdWatch.Kind.
+type HouseholdWatchKind string
 
 // Ids Send whichever IDs you have. Tethr matches on `tethr` first, then TMDB, IMDb and TVDB, and doesn't match on the others yet. Films and shows come back with every ID Tethr knows, most of them from Wikidata.
 type Ids struct {
@@ -1759,6 +2763,9 @@ type ImportListSummaryPrivacy string
 
 // ImportSummary defines model for ImportSummary.
 type ImportSummary struct {
+	// Collection Added and skipped are filled in once the import is applied. Skipped items were already there.
+	Collection ImportCount `json:"collection"`
+
 	// Hidden Added and skipped are filled in once the import is applied. Skipped items were already there.
 	Hidden ImportCount `json:"hidden"`
 
@@ -1908,6 +2915,123 @@ type KeptOff struct {
 	KeptAt time.Time `json:"kept_at"`
 }
 
+// LibraryCopy defines model for LibraryCopy.
+type LibraryCopy struct {
+	N3d           *bool                     `json:"3d,omitempty"`
+	AddedAt       time.Time                 `json:"added_at"`
+	Audio         *LibraryCopyAudio         `json:"audio,omitempty"`
+	AudioChannels *LibraryCopyAudioChannels `json:"audio_channels,omitempty"`
+
+	// Episode Set when the copy is one episode.
+	Episode    *int                   `json:"episode,omitempty"`
+	Hdr        *LibraryCopyHdr        `json:"hdr,omitempty"`
+	Id         int64                  `json:"id"`
+	LentAt     *time.Time             `json:"lent_at,omitempty"`
+	LentTo     *string                `json:"lent_to,omitempty"`
+	MediaType  LibraryCopyMediaType   `json:"media_type"`
+	Resolution *LibraryCopyResolution `json:"resolution,omitempty"`
+
+	// Season Set when the copy is one season, or one episode of it.
+	Season *int `json:"season,omitempty"`
+
+	// Source `hand` is added on the website, `app` by an app, `import` from an export and `server` from a media server.
+	Source LibraryCopySource `json:"source"`
+}
+
+// LibraryCopyAudio defines model for LibraryCopy.Audio.
+type LibraryCopyAudio string
+
+// LibraryCopyAudioChannels defines model for LibraryCopy.AudioChannels.
+type LibraryCopyAudioChannels string
+
+// LibraryCopyHdr defines model for LibraryCopy.Hdr.
+type LibraryCopyHdr string
+
+// LibraryCopyMediaType defines model for LibraryCopy.MediaType.
+type LibraryCopyMediaType string
+
+// LibraryCopyResolution defines model for LibraryCopy.Resolution.
+type LibraryCopyResolution string
+
+// LibraryCopySource `hand` is added on the website, `app` by an app, `import` from an export and `server` from a media server.
+type LibraryCopySource string
+
+// LibraryDetail defines model for LibraryDetail.
+type LibraryDetail struct {
+	// Household Everyone in the household, or just this profile for kids and guest profiles.
+	Household []HouseholdWatch `json:"household"`
+
+	// LastApp The app that logged that play, when one did.
+	LastApp *string `json:"last_app,omitempty"`
+
+	// LastWatchedAt This profile's latest play with a known date.
+	LastWatchedAt *time.Time `json:"last_watched_at,omitempty"`
+
+	// Lists Household lists this profile can see that hold the title itself.
+	Lists     []ListName         `json:"lists"`
+	Show      *OwnedShowProgress `json:"show,omitempty"`
+	Watchlist bool               `json:"watchlist"`
+}
+
+// LibraryEntry defines model for LibraryEntry.
+type LibraryEntry struct {
+	// AddedAt When the first copy was added.
+	AddedAt time.Time     `json:"added_at"`
+	Copies  []LibraryCopy `json:"copies"`
+
+	// Genres Tethr's own genres for the title, as on title facts.
+	Genres *[]string `json:"genres,omitempty"`
+	Item   Item      `json:"item"`
+
+	// Paused Where this profile stopped, as a percentage, when it has a resume point.
+	Paused *float32 `json:"paused,omitempty"`
+	Plays  int64    `json:"plays"`
+	Rating *int     `json:"rating,omitempty"`
+
+	// Seasons For a show, every numbered season Tethr knows of, including ones with nothing owned, plus specials when any are owned.
+	Seasons *[]OwnedSeason `json:"seasons,omitempty"`
+}
+
+// LibraryFormat defines model for LibraryFormat.
+type LibraryFormat string
+
+// LibraryPage defines model for LibraryPage.
+type LibraryPage struct {
+	Items []LibraryEntry `json:"items"`
+	Lent  int            `json:"lent"`
+	Limit int            `json:"limit"`
+
+	// NobodyMinutes The total running time in minutes of the ones nobody in the household has played.
+	NobodyMinutes int `json:"nobody_minutes"`
+	Page          int `json:"page"`
+
+	// Tape How many have a copy on tape.
+	Tape  int `json:"tape"`
+	Total int `json:"total"`
+
+	// Uhd How many of them have a copy at 4K.
+	Uhd int `json:"uhd"`
+
+	// UnwatchedMinutes The total running time in minutes of the titles this profile has no plays of. Titles with no known running time don't count.
+	UnwatchedMinutes int `json:"unwatched_minutes"`
+
+	// Watched How many of them this profile has played.
+	Watched int `json:"watched"`
+}
+
+// LibraryShelf defines model for LibraryShelf.
+type LibraryShelf struct {
+	Genre *string           `json:"genre,omitempty"`
+	Page  LibraryPage       `json:"page"`
+	Shelf LibraryShelfShelf `json:"shelf"`
+}
+
+// LibraryShelfShelf defines model for LibraryShelf.Shelf.
+type LibraryShelfShelf string
+
+// LibraryShelfKey defines model for LibraryShelfKey.
+type LibraryShelfKey string
+
 // List defines model for List.
 type List struct {
 	// Access Why you can see it. `mine` is your own list, `household` another profile's in your household, and `public` anyone else's.
@@ -2008,6 +3132,12 @@ type ListItemsPage struct {
 
 	// Total How many items match, across every page.
 	Total int `json:"total"`
+}
+
+// ListName defines model for ListName.
+type ListName struct {
+	Id   int64  `json:"id"`
+	Name string `json:"name"`
 }
 
 // ListOwner defines model for ListOwner.
@@ -2153,6 +3283,36 @@ type NewApp struct {
 	TermsVersion string `json:"terms_version"`
 }
 
+// NewCopies defines model for NewCopies.
+type NewCopies struct {
+	Items []struct {
+		N3d           *bool                        `json:"3d,omitempty"`
+		Audio         *NewCopiesItemsAudio         `json:"audio,omitempty"`
+		AudioChannels *NewCopiesItemsAudioChannels `json:"audio_channels,omitempty"`
+		Hdr           *NewCopiesItemsHdr           `json:"hdr,omitempty"`
+
+		// Item A film or show by its IDs, a season by its own IDs or its show and `season`, or an episode by its own IDs or its show, `season` and `number`.
+		Item       ItemRef                   `json:"item"`
+		MediaType  NewCopiesItemsMediaType   `json:"media_type"`
+		Resolution *NewCopiesItemsResolution `json:"resolution,omitempty"`
+	} `json:"items"`
+}
+
+// NewCopiesItemsAudio defines model for NewCopies.Items.Audio.
+type NewCopiesItemsAudio string
+
+// NewCopiesItemsAudioChannels defines model for NewCopies.Items.AudioChannels.
+type NewCopiesItemsAudioChannels string
+
+// NewCopiesItemsHdr defines model for NewCopies.Items.Hdr.
+type NewCopiesItemsHdr string
+
+// NewCopiesItemsMediaType defines model for NewCopies.Items.MediaType.
+type NewCopiesItemsMediaType string
+
+// NewCopiesItemsResolution defines model for NewCopies.Items.Resolution.
+type NewCopiesItemsResolution string
+
 // NewImport defines model for NewImport.
 type NewImport struct {
 	// Dropped Shows the person stopped watching. They're hidden from Up next.
@@ -2282,6 +3442,35 @@ type NewWatchesItemsPrecision string
 type OrderNumber struct {
 	Number int `json:"number"`
 	Season int `json:"season"`
+}
+
+// OwnedSeason defines model for OwnedSeason.
+type OwnedSeason struct {
+	// Have Episodes owned.
+	Have   int `json:"have"`
+	Number int `json:"number"`
+
+	// Of Episodes in the season, or 0 when Tethr doesn't know.
+	Of int `json:"of"`
+
+	// Whole A copy covers the whole season.
+	Whole bool `json:"whole"`
+}
+
+// OwnedShowProgress defines model for OwnedShowProgress.
+type OwnedShowProgress struct {
+	// Aired Episodes aired, leaving out specials.
+	Aired int `json:"aired"`
+
+	// Coming The next season, once one is announced.
+	Coming *ComingSeason `json:"coming,omitempty"`
+
+	// LatestSeason The latest season with an aired episode.
+	LatestSeason int            `json:"latest_season"`
+	Next         *EpisodeNumber `json:"next,omitempty"`
+
+	// Watched How many of them this profile has played.
+	Watched int `json:"watched"`
 }
 
 // Passkey defines model for Passkey.
@@ -3059,6 +4248,107 @@ type UndoImportParams struct {
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
 
+// ListLibraryParams defines parameters for ListLibrary.
+type ListLibraryParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId             `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+	Type      *ListLibraryParamsType `form:"type,omitempty" json:"type,omitempty"`
+
+	// Format Only titles with a copy in this format. `uhd` is any copy at 4K.
+	Format *LibraryFormat `form:"format,omitempty" json:"format,omitempty"`
+	Genre  *string        `form:"genre,omitempty" json:"genre,omitempty"`
+
+	// TitleId Only this film or show.
+	TitleId *int64 `form:"title_id,omitempty" json:"title_id,omitempty"`
+
+	// Q Words in the name.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Letter Only names starting with this letter, leaving out a leading "The", "A" or "An". `#` is anything else.
+	Letter *string `form:"letter,omitempty" json:"letter,omitempty"`
+
+	// Shelf `new` is added in the last 30 days, `rewind` is stopped partway, `watchlist` is on your watchlist, `new_season` is a show with a season aired after the last one owned, `unfinished` is a show you've started with owned episodes left, `picks` is rated 9 or 10, `rewatch` is rated 8 or more and last watched over a year ago, `unwatched` has no plays and no resume point, `nobody` is unplayed by anyone in the household, `twice` has more than one copy of the whole title, and `lent` is lent out. Plays, resume points, ratings and watchlists are this profile's own.
+	Shelf *LibraryShelfKey       `form:"shelf,omitempty" json:"shelf,omitempty"`
+	Sort  *ListLibraryParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Order Left out, titles run A to Z and everything else runs newest, longest or highest first.
+	Order *ListLibraryParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+	Page  *int                    `form:"page,omitempty" json:"page,omitempty"`
+	Limit *int                    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListLibraryParamsType defines parameters for ListLibrary.
+type ListLibraryParamsType string
+
+// ListLibraryParamsSort defines parameters for ListLibrary.
+type ListLibraryParamsSort string
+
+// ListLibraryParamsOrder defines parameters for ListLibrary.
+type ListLibraryParamsOrder string
+
+// AddToLibraryParams defines parameters for AddToLibrary.
+type AddToLibraryParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// RemoveCopyParams defines parameters for RemoveCopy.
+type RemoveCopyParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// ChangeCopyParams defines parameters for ChangeCopy.
+type ChangeCopyParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// ReturnCopyParams defines parameters for ReturnCopy.
+type ReturnCopyParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// LendCopyJSONBody defines parameters for LendCopy.
+type LendCopyJSONBody struct {
+	// To Who has it, in up to 60 characters.
+	To string `json:"to"`
+}
+
+// LendCopyParams defines parameters for LendCopy.
+type LendCopyParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// PickFromLibraryParams defines parameters for PickFromLibrary.
+type PickFromLibraryParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId                 `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+	Type      *PickFromLibraryParamsType `form:"type,omitempty" json:"type,omitempty"`
+	Format    *LibraryFormat             `form:"format,omitempty" json:"format,omitempty"`
+	Genre     *string                    `form:"genre,omitempty" json:"genre,omitempty"`
+}
+
+// PickFromLibraryParamsType defines parameters for PickFromLibrary.
+type PickFromLibraryParamsType string
+
+// LibraryShelvesParams defines parameters for LibraryShelves.
+type LibraryShelvesParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+
+	// Size How many titles to send for each shelf.
+	Size *int `form:"size,omitempty" json:"size,omitempty"`
+}
+
+// LibraryDetailParams defines parameters for LibraryDetail.
+type LibraryDetailParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
 // ListListsParams defines parameters for ListLists.
 type ListListsParams struct {
 	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
@@ -3564,6 +4854,15 @@ type ImportMDBListJSONRequestBody = MDBListKey
 // ApplyImportJSONRequestBody defines body for ApplyImport for application/json ContentType.
 type ApplyImportJSONRequestBody = ApplyImport
 
+// AddToLibraryJSONRequestBody defines body for AddToLibrary for application/json ContentType.
+type AddToLibraryJSONRequestBody = NewCopies
+
+// ChangeCopyJSONRequestBody defines body for ChangeCopy for application/json ContentType.
+type ChangeCopyJSONRequestBody = CopyDetails
+
+// LendCopyJSONRequestBody defines body for LendCopy for application/json ContentType.
+type LendCopyJSONRequestBody LendCopyJSONBody
+
 // CreateListJSONRequestBody defines body for CreateList for application/json ContentType.
 type CreateListJSONRequestBody = NewList
 
@@ -3764,6 +5063,33 @@ type ServerInterface interface {
 	// CheckInvite Check an invite code
 	// (GET /v1/invites/{code})
 	CheckInvite(w http.ResponseWriter, r *http.Request, code string)
+	// ListLibrary What the household owns
+	// (GET /v1/library)
+	ListLibrary(w http.ResponseWriter, r *http.Request, params ListLibraryParams)
+	// AddToLibrary Add copies
+	// (POST /v1/library)
+	AddToLibrary(w http.ResponseWriter, r *http.Request, params AddToLibraryParams)
+	// RemoveCopy Remove a copy
+	// (DELETE /v1/library/copies/{id})
+	RemoveCopy(w http.ResponseWriter, r *http.Request, id Id, params RemoveCopyParams)
+	// ChangeCopy Change a copy's format or quality
+	// (PUT /v1/library/copies/{id})
+	ChangeCopy(w http.ResponseWriter, r *http.Request, id Id, params ChangeCopyParams)
+	// ReturnCopy Mark a lent copy as back
+	// (DELETE /v1/library/copies/{id}/lent)
+	ReturnCopy(w http.ResponseWriter, r *http.Request, id Id, params ReturnCopyParams)
+	// LendCopy Mark a disc or tape as lent
+	// (PUT /v1/library/copies/{id}/lent)
+	LendCopy(w http.ResponseWriter, r *http.Request, id Id, params LendCopyParams)
+	// PickFromLibrary Pick something unwatched at random
+	// (GET /v1/library/pick)
+	PickFromLibrary(w http.ResponseWriter, r *http.Request, params PickFromLibraryParams)
+	// LibraryShelves The library as shelves
+	// (GET /v1/library/shelves)
+	LibraryShelves(w http.ResponseWriter, r *http.Request, params LibraryShelvesParams)
+	// LibraryDetail What the household knows about one title
+	// (GET /v1/library/titles/{id})
+	LibraryDetail(w http.ResponseWriter, r *http.Request, id Id, params LibraryDetailParams)
 	// ListLists Your lists, and the household's
 	// (GET /v1/lists)
 	ListLists(w http.ResponseWriter, r *http.Request, params ListListsParams)
@@ -5381,6 +6707,543 @@ func (siw *ServerInterfaceWrapper) CheckInvite(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckInvite(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLibrary operation middleware
+func (siw *ServerInterfaceWrapper) ListLibrary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLibraryParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "genre" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "genre", r.URL.Query(), &params.Genre, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "genre"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "genre", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "title_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "title_id", r.URL.Query(), &params.TitleId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "title_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "title_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "letter" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "letter", r.URL.Query(), &params.Letter, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "letter"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "letter", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "shelf" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "shelf", r.URL.Query(), &params.Shelf, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "shelf"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "shelf", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLibrary(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddToLibrary operation middleware
+func (siw *ServerInterfaceWrapper) AddToLibrary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AddToLibraryParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddToLibrary(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveCopy operation middleware
+func (siw *ServerInterfaceWrapper) RemoveCopy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveCopyParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveCopy(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeCopy operation middleware
+func (siw *ServerInterfaceWrapper) ChangeCopy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ChangeCopyParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeCopy(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReturnCopy operation middleware
+func (siw *ServerInterfaceWrapper) ReturnCopy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReturnCopyParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReturnCopy(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LendCopy operation middleware
+func (siw *ServerInterfaceWrapper) LendCopy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LendCopyParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LendCopy(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PickFromLibrary operation middleware
+func (siw *ServerInterfaceWrapper) PickFromLibrary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PickFromLibraryParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "genre" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "genre", r.URL.Query(), &params.Genre, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "genre"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "genre", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PickFromLibrary(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LibraryShelves operation middleware
+func (siw *ServerInterfaceWrapper) LibraryShelves(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LibraryShelvesParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "size", r.URL.Query(), &params.Size, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LibraryShelves(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LibraryDetail operation middleware
+func (siw *ServerInterfaceWrapper) LibraryDetail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LibraryDetailParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LibraryDetail(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8540,6 +10403,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/ratings", wrapper.ListRatings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/ratings", wrapper.Rate)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/ratings/{id}", wrapper.RemoveRating)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/library", wrapper.ListLibrary)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/library", wrapper.AddToLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/library/shelves", wrapper.LibraryShelves)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/library/pick", wrapper.PickFromLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/library/titles/{id}", wrapper.LibraryDetail)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/library/copies/{id}", wrapper.RemoveCopy)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/library/copies/{id}", wrapper.ChangeCopy)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/library/copies/{id}/lent", wrapper.ReturnCopy)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/library/copies/{id}/lent", wrapper.LendCopy)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/imports", wrapper.ListImports)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/imports", wrapper.CreateImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/imports/mdblist", wrapper.ImportMDBList)
@@ -10935,6 +12807,616 @@ func (response CheckInvite200JSONResponse) VisitCheckInviteResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLibraryRequestObject struct {
+	Params ListLibraryParams
+}
+
+type ListLibraryResponseObject interface {
+	VisitListLibraryResponse(w http.ResponseWriter) error
+}
+
+type ListLibrary200JSONResponse LibraryPage
+
+func (response ListLibrary200JSONResponse) VisitListLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLibrary400JSONResponse struct{ ProblemJSONResponse }
+
+func (response ListLibrary400JSONResponse) VisitListLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLibrary401JSONResponse Problem
+
+func (response ListLibrary401JSONResponse) VisitListLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLibrary404JSONResponse Problem
+
+func (response ListLibrary404JSONResponse) VisitListLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToLibraryRequestObject struct {
+	Params AddToLibraryParams
+	Body   *AddToLibraryJSONRequestBody
+}
+
+type AddToLibraryResponseObject interface {
+	VisitAddToLibraryResponse(w http.ResponseWriter) error
+}
+
+type AddToLibrary200JSONResponse SyncResult
+
+func (response AddToLibrary200JSONResponse) VisitAddToLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToLibrary400JSONResponse struct{ ProblemJSONResponse }
+
+func (response AddToLibrary400JSONResponse) VisitAddToLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToLibrary401JSONResponse Problem
+
+func (response AddToLibrary401JSONResponse) VisitAddToLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToLibrary403JSONResponse Problem
+
+func (response AddToLibrary403JSONResponse) VisitAddToLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToLibrary404JSONResponse Problem
+
+func (response AddToLibrary404JSONResponse) VisitAddToLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCopyRequestObject struct {
+	Id     Id `json:"id"`
+	Params RemoveCopyParams
+}
+
+type RemoveCopyResponseObject interface {
+	VisitRemoveCopyResponse(w http.ResponseWriter) error
+}
+
+type RemoveCopy204Response struct {
+}
+
+func (response RemoveCopy204Response) VisitRemoveCopyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveCopy401JSONResponse struct{ ProblemJSONResponse }
+
+func (response RemoveCopy401JSONResponse) VisitRemoveCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCopy403JSONResponse Problem
+
+func (response RemoveCopy403JSONResponse) VisitRemoveCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCopy404JSONResponse Problem
+
+func (response RemoveCopy404JSONResponse) VisitRemoveCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeCopyRequestObject struct {
+	Id     Id `json:"id"`
+	Params ChangeCopyParams
+	Body   *ChangeCopyJSONRequestBody
+}
+
+type ChangeCopyResponseObject interface {
+	VisitChangeCopyResponse(w http.ResponseWriter) error
+}
+
+type ChangeCopy204Response struct {
+}
+
+func (response ChangeCopy204Response) VisitChangeCopyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ChangeCopy400JSONResponse struct{ ProblemJSONResponse }
+
+func (response ChangeCopy400JSONResponse) VisitChangeCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeCopy401JSONResponse Problem
+
+func (response ChangeCopy401JSONResponse) VisitChangeCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeCopy403JSONResponse Problem
+
+func (response ChangeCopy403JSONResponse) VisitChangeCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeCopy404JSONResponse Problem
+
+func (response ChangeCopy404JSONResponse) VisitChangeCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeCopy409JSONResponse Problem
+
+func (response ChangeCopy409JSONResponse) VisitChangeCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReturnCopyRequestObject struct {
+	Id     Id `json:"id"`
+	Params ReturnCopyParams
+}
+
+type ReturnCopyResponseObject interface {
+	VisitReturnCopyResponse(w http.ResponseWriter) error
+}
+
+type ReturnCopy204Response struct {
+}
+
+func (response ReturnCopy204Response) VisitReturnCopyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReturnCopy401JSONResponse struct{ ProblemJSONResponse }
+
+func (response ReturnCopy401JSONResponse) VisitReturnCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReturnCopy403JSONResponse Problem
+
+func (response ReturnCopy403JSONResponse) VisitReturnCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReturnCopy404JSONResponse Problem
+
+func (response ReturnCopy404JSONResponse) VisitReturnCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LendCopyRequestObject struct {
+	Id     Id `json:"id"`
+	Params LendCopyParams
+	Body   *LendCopyJSONRequestBody
+}
+
+type LendCopyResponseObject interface {
+	VisitLendCopyResponse(w http.ResponseWriter) error
+}
+
+type LendCopy204Response struct {
+}
+
+func (response LendCopy204Response) VisitLendCopyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LendCopy400JSONResponse struct{ ProblemJSONResponse }
+
+func (response LendCopy400JSONResponse) VisitLendCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LendCopy401JSONResponse Problem
+
+func (response LendCopy401JSONResponse) VisitLendCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LendCopy403JSONResponse Problem
+
+func (response LendCopy403JSONResponse) VisitLendCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LendCopy404JSONResponse Problem
+
+func (response LendCopy404JSONResponse) VisitLendCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LendCopy409JSONResponse Problem
+
+func (response LendCopy409JSONResponse) VisitLendCopyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PickFromLibraryRequestObject struct {
+	Params PickFromLibraryParams
+}
+
+type PickFromLibraryResponseObject interface {
+	VisitPickFromLibraryResponse(w http.ResponseWriter) error
+}
+
+type PickFromLibrary200JSONResponse LibraryEntry
+
+func (response PickFromLibrary200JSONResponse) VisitPickFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PickFromLibrary204Response struct {
+}
+
+func (response PickFromLibrary204Response) VisitPickFromLibraryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PickFromLibrary400JSONResponse struct{ ProblemJSONResponse }
+
+func (response PickFromLibrary400JSONResponse) VisitPickFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PickFromLibrary401JSONResponse Problem
+
+func (response PickFromLibrary401JSONResponse) VisitPickFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PickFromLibrary404JSONResponse Problem
+
+func (response PickFromLibrary404JSONResponse) VisitPickFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LibraryShelvesRequestObject struct {
+	Params LibraryShelvesParams
+}
+
+type LibraryShelvesResponseObject interface {
+	VisitLibraryShelvesResponse(w http.ResponseWriter) error
+}
+
+type LibraryShelves200JSONResponse []LibraryShelf
+
+func (response LibraryShelves200JSONResponse) VisitLibraryShelvesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LibraryShelves401JSONResponse struct{ ProblemJSONResponse }
+
+func (response LibraryShelves401JSONResponse) VisitLibraryShelvesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LibraryShelves404JSONResponse Problem
+
+func (response LibraryShelves404JSONResponse) VisitLibraryShelvesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LibraryDetailRequestObject struct {
+	Id     Id `json:"id"`
+	Params LibraryDetailParams
+}
+
+type LibraryDetailResponseObject interface {
+	VisitLibraryDetailResponse(w http.ResponseWriter) error
+}
+
+type LibraryDetail200JSONResponse LibraryDetail
+
+func (response LibraryDetail200JSONResponse) VisitLibraryDetailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LibraryDetail401JSONResponse struct{ ProblemJSONResponse }
+
+func (response LibraryDetail401JSONResponse) VisitLibraryDetailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LibraryDetail404JSONResponse Problem
+
+func (response LibraryDetail404JSONResponse) VisitLibraryDetailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -15025,6 +17507,33 @@ type StrictServerInterface interface {
 	// CheckInvite Check an invite code
 	// (GET /v1/invites/{code})
 	CheckInvite(ctx context.Context, request CheckInviteRequestObject) (CheckInviteResponseObject, error)
+	// ListLibrary What the household owns
+	// (GET /v1/library)
+	ListLibrary(ctx context.Context, request ListLibraryRequestObject) (ListLibraryResponseObject, error)
+	// AddToLibrary Add copies
+	// (POST /v1/library)
+	AddToLibrary(ctx context.Context, request AddToLibraryRequestObject) (AddToLibraryResponseObject, error)
+	// RemoveCopy Remove a copy
+	// (DELETE /v1/library/copies/{id})
+	RemoveCopy(ctx context.Context, request RemoveCopyRequestObject) (RemoveCopyResponseObject, error)
+	// ChangeCopy Change a copy's format or quality
+	// (PUT /v1/library/copies/{id})
+	ChangeCopy(ctx context.Context, request ChangeCopyRequestObject) (ChangeCopyResponseObject, error)
+	// ReturnCopy Mark a lent copy as back
+	// (DELETE /v1/library/copies/{id}/lent)
+	ReturnCopy(ctx context.Context, request ReturnCopyRequestObject) (ReturnCopyResponseObject, error)
+	// LendCopy Mark a disc or tape as lent
+	// (PUT /v1/library/copies/{id}/lent)
+	LendCopy(ctx context.Context, request LendCopyRequestObject) (LendCopyResponseObject, error)
+	// PickFromLibrary Pick something unwatched at random
+	// (GET /v1/library/pick)
+	PickFromLibrary(ctx context.Context, request PickFromLibraryRequestObject) (PickFromLibraryResponseObject, error)
+	// LibraryShelves The library as shelves
+	// (GET /v1/library/shelves)
+	LibraryShelves(ctx context.Context, request LibraryShelvesRequestObject) (LibraryShelvesResponseObject, error)
+	// LibraryDetail What the household knows about one title
+	// (GET /v1/library/titles/{id})
+	LibraryDetail(ctx context.Context, request LibraryDetailRequestObject) (LibraryDetailResponseObject, error)
 	// ListLists Your lists, and the household's
 	// (GET /v1/lists)
 	ListLists(ctx context.Context, request ListListsRequestObject) (ListListsResponseObject, error)
@@ -16529,6 +19038,266 @@ func (sh *strictHandler) CheckInvite(w http.ResponseWriter, r *http.Request, cod
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckInviteResponseObject); ok {
 		if err := validResponse.VisitCheckInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLibrary operation middleware
+func (sh *strictHandler) ListLibrary(w http.ResponseWriter, r *http.Request, params ListLibraryParams) {
+	var request ListLibraryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListLibrary(ctx, request.(ListLibraryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLibrary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLibraryResponseObject); ok {
+		if err := validResponse.VisitListLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddToLibrary operation middleware
+func (sh *strictHandler) AddToLibrary(w http.ResponseWriter, r *http.Request, params AddToLibraryParams) {
+	var request AddToLibraryRequestObject
+
+	request.Params = params
+
+	var body AddToLibraryJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AddToLibrary(ctx, request.(AddToLibraryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddToLibrary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddToLibraryResponseObject); ok {
+		if err := validResponse.VisitAddToLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveCopy operation middleware
+func (sh *strictHandler) RemoveCopy(w http.ResponseWriter, r *http.Request, id Id, params RemoveCopyParams) {
+	var request RemoveCopyRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveCopy(ctx, request.(RemoveCopyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveCopy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveCopyResponseObject); ok {
+		if err := validResponse.VisitRemoveCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeCopy operation middleware
+func (sh *strictHandler) ChangeCopy(w http.ResponseWriter, r *http.Request, id Id, params ChangeCopyParams) {
+	var request ChangeCopyRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body ChangeCopyJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ChangeCopy(ctx, request.(ChangeCopyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeCopy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeCopyResponseObject); ok {
+		if err := validResponse.VisitChangeCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReturnCopy operation middleware
+func (sh *strictHandler) ReturnCopy(w http.ResponseWriter, r *http.Request, id Id, params ReturnCopyParams) {
+	var request ReturnCopyRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReturnCopy(ctx, request.(ReturnCopyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReturnCopy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReturnCopyResponseObject); ok {
+		if err := validResponse.VisitReturnCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LendCopy operation middleware
+func (sh *strictHandler) LendCopy(w http.ResponseWriter, r *http.Request, id Id, params LendCopyParams) {
+	var request LendCopyRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body LendCopyJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LendCopy(ctx, request.(LendCopyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LendCopy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LendCopyResponseObject); ok {
+		if err := validResponse.VisitLendCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PickFromLibrary operation middleware
+func (sh *strictHandler) PickFromLibrary(w http.ResponseWriter, r *http.Request, params PickFromLibraryParams) {
+	var request PickFromLibraryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PickFromLibrary(ctx, request.(PickFromLibraryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PickFromLibrary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PickFromLibraryResponseObject); ok {
+		if err := validResponse.VisitPickFromLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LibraryShelves operation middleware
+func (sh *strictHandler) LibraryShelves(w http.ResponseWriter, r *http.Request, params LibraryShelvesParams) {
+	var request LibraryShelvesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LibraryShelves(ctx, request.(LibraryShelvesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LibraryShelves")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LibraryShelvesResponseObject); ok {
+		if err := validResponse.VisitLibraryShelvesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LibraryDetail operation middleware
+func (sh *strictHandler) LibraryDetail(w http.ResponseWriter, r *http.Request, id Id, params LibraryDetailParams) {
+	var request LibraryDetailRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LibraryDetail(ctx, request.(LibraryDetailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LibraryDetail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LibraryDetailResponseObject); ok {
+		if err := validResponse.VisitLibraryDetailResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

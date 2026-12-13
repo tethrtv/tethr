@@ -11,6 +11,7 @@ import { Slip, SlipBody } from './Slip'
 const links = [
   { to: '/', label: 'Today' },
   { to: '/up-next', label: 'Up next' },
+  { to: '/library', label: 'Library' },
   { to: '/lists', label: 'Lists' },
 ] as const
 

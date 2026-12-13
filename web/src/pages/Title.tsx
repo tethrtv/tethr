@@ -12,8 +12,11 @@ import { useToast } from '../components/Toast'
 import { useLogWatch } from '../components/WatchDate'
 import { countries, elsewhere, genres, languages, runYears, types } from '../facts'
 import { date, duration, ep, playedAgo, playedOn, plural } from '../format'
+import { copyNoun, seasonsLine } from '../library'
 import { type Details, type Group, type Season, useDetails, useGroup, useOrders, useSeason } from '../tmdb'
 import lists from './Lists.module.css'
+import { CopySlip } from './library/CopySlip'
+import { alreadyOwned, loaded } from './library/shared'
 import { ownerName, privacyWords } from './MyLists'
 import { type NewListStep, NewListSteps, newListHeading } from './NewList'
 import type { RuleSearch } from './RuleList'
@@ -939,6 +942,7 @@ function Yours({ detail: d, name, profileID }: { detail: Detail; name: string; p
           </button>
         )}
       </p>
+      <OnShelves detail={d} name={name} profileID={profileID} />
       <OnLists detail={d} profileID={profileID} />
       <p className={lists.small}>
         {d.off_profile && <>Kept off your profile. </>}
@@ -953,6 +957,83 @@ function Yours({ detail: d, name, profileID }: { detail: Detail; name: string; p
       </p>
       {list.isError && <p className={lists.error}>{problemMessage(list.error)}</p>}
       {keepOff.isError && <p className={lists.error}>{problemMessage(keepOff.error)}</p>}
+    </div>
+  )
+}
+
+function OnShelves({ detail: d, name, profileID }: { detail: Detail; name: string; profileID: number }) {
+  const { profile } = useWatching()
+  const queries = useQueryClient()
+  const toast = useToast()
+  const [adding, setAdding] = useState(false)
+  const [what, setWhat] = useState(-1)
+  const id = d.title.ids.tethr
+  const owned = useQuery({
+    queryKey: ['library', profileID, 'title', id],
+    enabled: !!id,
+    queryFn: () => loaded(api.GET('/v1/library', { params: { query: { profile_id: profileID, title_id: id } } })),
+  })
+  const entry = owned.data?.items[0]
+  const seasons = (d.seasons ?? []).filter((s) => s.ids?.tethr)
+  const canAdd = profile.kind !== 'kids' && profile.kind !== 'guest'
+  if (owned.isError) return <p className={lists.error}>{problemMessage(owned.error)}</p>
+  if (!id || owned.isPending || (!entry && !canAdd)) return null
+  const copies = entry
+    ? [...new Set(entry.copies.map((c) => (c.media_type === 'digital' ? `a ${copyNoun(c)}` : copyNoun(c))))]
+    : []
+  return (
+    <div className={lists.small}>
+      {entry ? (
+        <>
+          On your shelves: {new Intl.ListFormat('en-GB').format(copies)}
+          {entry.item.type === 'show' && seasonsLine(entry) ? `. ${seasonsLine(entry)}` : ''}.{' '}
+          <Link to="/library" className={lists.textButton}>
+            Your library
+          </Link>
+        </>
+      ) : null}
+      {canAdd && (
+        <>
+          {entry && ' · '}
+          <button type="button" className={lists.textButton} onClick={() => setAdding(true)}>
+            {entry ? 'Add another copy' : 'Add to your library'}
+          </button>
+        </>
+      )}
+      <CopySlip
+        open={adding}
+        onClose={() => setAdding(false)}
+        title={`Add ${name} to your library`}
+        lead={
+          d.type === 'show' && seasons.length > 0 ? (
+            <fieldset className={lists.options}>
+              <legend className={lists.faint}>What you have</legend>
+              {[
+                { number: -1, label: 'The whole show' },
+                ...seasons.map((s) => ({ number: s.number, label: s.number ? `Season ${s.number}` : 'Specials' })),
+              ].map((o) => (
+                <label key={o.number} className={o.number === what ? `${lists.option} ${lists.chosen}` : lists.option}>
+                  <input type="radio" name="what" checked={o.number === what} onChange={() => setWhat(o.number)} />
+                  {o.label}
+                </label>
+              ))}
+            </fieldset>
+          ) : undefined
+        }
+        save={async (details) => {
+          const season = what >= 0 ? seasons.find((s) => s.number === what)?.ids?.tethr : undefined
+          const item = season ? { type: 'season' as const, ids: { tethr: season } } : titleRef(d)
+          const { data, error } = await api.POST('/v1/library', {
+            params: { query: { profile_id: profileID } },
+            body: { items: [{ ...details, item }] },
+          })
+          if (error) throw error
+          if (data.not_found.length)
+            throw new Error('Tethr doesn’t know that title or season yet, so it can’t go on your shelves.')
+          if (!data.added) toast({ text: alreadyOwned })
+          queries.invalidateQueries({ queryKey: ['library'] })
+        }}
+      />
     </div>
   )
 }

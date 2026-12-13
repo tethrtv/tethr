@@ -56,6 +56,9 @@ func TestExport(t *testing.T) {
 	if _, err := Hide(ctx, db, caller.ProfileID, "progress_watched", []Ref{{Kind: "show", IDs: IDs{TMDB: 1396}}}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := AddToLibrary(ctx, db, caller.ProfileID, "hand", []NewCopy{{Ref: inception(), Media: "bluray", Resolution: "uhd_4k"}}); err != nil {
+		t.Fatal(err)
+	}
 	var accountID int64
 	if err := db.QueryRow(ctx, `SELECT h.owner_account_id FROM profiles p JOIN households h ON h.id = p.household_id WHERE p.id = $1`, caller.ProfileID).Scan(&accountID); err != nil {
 		t.Fatal(err)
@@ -70,6 +73,9 @@ func TestExport(t *testing.T) {
 	}
 	if e.Account.ID != accountID || len(e.Connections) != 1 || len(e.Profiles) != 2 {
 		t.Fatalf("export = %+v", e)
+	}
+	if len(e.Library) != 1 || len(e.Library[0].Copies) != 1 || deref(e.Library[0].Copies[0].Resolution) != "uhd_4k" || e.Library[0].Plays != 1 {
+		t.Errorf("library = %+v", e.Library)
 	}
 	owner := e.Profiles[0]
 	if owner.Profile.ID != caller.ProfileID || len(owner.History) != 2 || len(owner.Playback) != 1 || len(owner.Ratings) != 1 || len(owner.Watchlist) != 1 {

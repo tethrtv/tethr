@@ -56,6 +56,10 @@ func (s *Server) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /hooks/jellyfin/{secret}", s.receive("jellyfin", jellyfin))
 	mux.HandleFunc("POST /hooks/plex/{secret}", s.receive("plex", plex))
 	mux.HandleFunc("POST /hooks/emby/{secret}", s.receive("emby", emby))
+	for _, kind := range []string{"jellyfin", "plex", "emby"} {
+		mux.HandleFunc("POST /hooks/"+kind+"/{secret}/play", s.receive(kind, companion))
+		mux.HandleFunc("POST /hooks/"+kind+"/{secret}/library", s.library(kind))
+	}
 }
 
 func (s *Server) receive(kind string, read func(*http.Request) (event, error)) http.HandlerFunc {

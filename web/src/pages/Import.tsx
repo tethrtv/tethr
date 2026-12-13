@@ -24,6 +24,7 @@ const parts = [
   ['playback', 'Resume points', 'resume point', 'resume points'],
   ['ratings', 'Ratings', 'rating', 'ratings'],
   ['hidden', 'Hidden shows', 'hidden show', 'hidden shows'],
+  ['collection', 'Library copies', 'library copy', 'library copies'],
   ['list_entries', 'List entries', 'list entry', 'list entries'],
 ] as const
 
@@ -42,11 +43,11 @@ export function ImportSection() {
   return (
     <>
       <p className={home.note}>
-        Bring your plays, watchlist, resume points, ratings, hidden shows and lists across from your old tracker.
-        Download its data export from your settings there, then add the zip here as it is. If it offers more than one
-        kind, choose the full backup, not a simple CSV. Some trackers only give you one backup a month, so download it
-        when you’re ready to move. If you kept your TV Time export from before it closed, add that zip. MDBList has no
-        export, so it takes your API key instead. Nothing is saved until you’ve checked what was found.
+        Bring your plays, watchlist, resume points, ratings, hidden shows, lists and library across from your old
+        tracker. Download its data export from your settings there, then add the zip here as it is. If it offers more
+        than one kind, choose the full backup, not a simple CSV. Some trackers only give you one backup a month, so
+        download it when you’re ready to move. If you kept your TV Time export from before it closed, add that zip.
+        MDBList has no export, so it takes your API key instead. Nothing is saved until you’ve checked what was found.
       </p>
       <ProfilePicker legend="Import into" profiles={me.profiles} value={profileID} onChange={setProfile} />
       <Imports key={profileID} profileID={profileID} />

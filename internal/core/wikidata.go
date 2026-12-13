@@ -262,6 +262,21 @@ func mergeTitle(ctx context.Context, q *store.Queries, kind string, from, into i
 	if err := q.MergeTitleSeasons(ctx, store.MergeTitleSeasonsParams{FromID: from, IntoID: into}); err != nil {
 		return err
 	}
+	if err := q.CarrySeasonCopies(ctx, store.CarrySeasonCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
+	if err := q.MergeSeasonCopies(ctx, store.MergeSeasonCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
+	if err := q.CarryTitleCopies(ctx, store.CarryTitleCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
+	if err := q.DropClashingTitleCopies(ctx, store.DropClashingTitleCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
+	if err := q.MergeTitleCopies(ctx, store.MergeTitleCopiesParams{FromID: from, IntoID: into}); err != nil {
+		return err
+	}
 	if err := q.DropClashingTitleListItems(ctx, store.DropClashingTitleListItemsParams{FromID: from, IntoID: into}); err != nil {
 		return err
 	}

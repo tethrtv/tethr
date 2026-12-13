@@ -50,6 +50,10 @@ func TestRead(t *testing.T) {
 		"hidden-progress-watched-reset.json": `[{"hidden_at":"2025-01-01T00:00:00.000Z","type":"show","show":` + breakingBad + `}]`,
 		"user-settings.json":                 `{"user":{"username":"someone"}}`,
 		"ratings-movies.json":                `[]`,
+		"collection-movies.json": `[{"collected_at":"2023-12-25T09:00:00.000Z","updated_at":"2023-12-25T09:00:00.000Z","movie":{"title":"Heat","year":1995,"ids":{"trakt":1,"tmdb":949}},
+			"metadata":{"media_type":"bluray","resolution":"uhd_4k","hdr":"dolby_vision","audio":"dolby_atmos","audio_channels":"7.1","3d":false}}]`,
+		"collection-shows.json": `[{"last_collected_at":"2024-03-01T09:00:00.000Z","show":` + breakingBad + `,
+			"seasons":[{"number":1,"episodes":[{"number":1,"collected_at":"2024-02-28T09:00:00.000Z"},{"number":2,"collected_at":"2024-03-01T09:00:00.000Z","metadata":{"media_type":"digital"}}]}]}]`,
 	})
 	f, err := Read(r, r.Size())
 	if err != nil {
@@ -77,6 +81,23 @@ func TestRead(t *testing.T) {
 	}
 	if f.Hidden[0].Section != "progress_watched_reset" || f.Hidden[0].Ref.Kind != "show" {
 		t.Errorf("hidden = %+v", f.Hidden)
+	}
+	if len(f.Collection) != 3 {
+		t.Fatalf("collection = %+v", f.Collection)
+	}
+	collected := map[string]core.ImportItem{}
+	for _, item := range f.Collection {
+		collected[item.Label] = item
+	}
+	heat := collected["Heat (1995)"]
+	if heat.Ref.Kind != "movie" || heat.Copy == nil || heat.Copy.Media != "bluray" || heat.Copy.Resolution != "uhd_4k" || heat.At == nil {
+		t.Errorf("heat = %+v copy %+v", heat, heat.Copy)
+	}
+	if e := collected["Breaking Bad (2008) 1x02"]; e.Ref.Kind != "episode" || *e.Ref.Number != 2 || e.Copy == nil || e.Copy.Media != "digital" {
+		t.Errorf("episode = %+v", e)
+	}
+	if e := collected["Breaking Bad (2008) 1x01"]; e.Copy != nil || e.At == nil {
+		t.Errorf("an episode with no metadata = %+v", e)
 	}
 }
 

@@ -2605,6 +2605,312 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /v1/library:
+    get:
+      operationId: listLibrary
+      summary: What the household owns
+      description: The library belongs to the whole household, so every profile sees the same copies, except that kids profiles don't see titles marked adult or with sexual content. Plays, resume points and ratings are the profile's own. One entry per film or show, newest first unless sorted otherwise.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [movie, show]
+        - name: format
+          in: query
+          description: Only titles with a copy in this format. `uhd` is any copy at 4K.
+          schema:
+            $ref: '#/components/schemas/LibraryFormat'
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: title_id
+          in: query
+          description: Only this film or show.
+          schema:
+            type: integer
+            format: int64
+        - name: q
+          in: query
+          description: Words in the name.
+          schema:
+            type: string
+            maxLength: 100
+        - name: letter
+          in: query
+          description: Only names starting with this letter, leaving out a leading "The", "A" or "An". `#` is anything else.
+          schema:
+            type: string
+            pattern: '^[A-Z#]$'
+        - name: shelf
+          in: query
+          description: '`new` is added in the last 30 days, `rewind` is stopped partway, `watchlist` is on your watchlist, `new_season` is a show with a season aired after the last one owned, `unfinished` is a show you''ve started with owned episodes left, `picks` is rated 9 or 10, `rewatch` is rated 8 or more and last watched over a year ago, `unwatched` has no plays and no resume point, `nobody` is unplayed by anyone in the household, `twice` has more than one copy of the whole title, and `lent` is lent out. Plays, resume points, ratings and watchlists are this profile''s own.'
+          schema:
+            $ref: '#/components/schemas/LibraryShelfKey'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [added, title, year, runtime, plays, rating]
+            default: added
+        - name: order
+          in: query
+          description: Left out, titles run A to Z and everything else runs newest, longest or highest first.
+          schema:
+            type: string
+            enum: [asc, desc]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: A page of the library
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addToLibrary
+      summary: Add copies
+      description: A copy is a film, show, season or episode in one format. Adding an item again in a format it already has from the same source counts as existing, and updates its quality if that's changed. Kids and guest profiles can't change the library.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCopies'
+      responses:
+        '200':
+          description: What was added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/library/shelves:
+    get:
+      operationId: libraryShelves
+      summary: The library as shelves
+      description: Each shelf that has anything on it, with its first titles and counts, then up to six genres, most owned first.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: size
+          in: query
+          description: How many titles to send for each shelf.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 24
+      responses:
+        '200':
+          description: Shelves
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LibraryShelf'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/library/pick:
+    get:
+      operationId: pickFromLibrary
+      summary: Pick something unwatched at random
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [movie, show]
+        - name: format
+          in: query
+          schema:
+            $ref: '#/components/schemas/LibraryFormat'
+        - name: genre
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Something this profile hasn't played
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryEntry'
+        '204':
+          description: Every matching title has been started by this profile
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/library/titles/{id}:
+    get:
+      operationId: libraryDetail
+      summary: What the household knows about one title
+      description: Who in the household has played it and how they rated it, this profile's latest play, how far through a show this profile is, and the lists it's on. It works for any title, owned or not.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryDetail'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/library/copies/{id}:
+    put:
+      operationId: changeCopy
+      summary: Change a copy's format or quality
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyDetails'
+      responses:
+        '204':
+          description: Changed
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeCopy
+      summary: Remove a copy
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/library/copies/{id}/lent:
+    put:
+      operationId: lendCopy
+      summary: Mark a disc or tape as lent
+      description: Only copies added by hand that aren't digital can be lent.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to]
+              properties:
+                to:
+                  type: string
+                  description: Who has it, in up to 60 characters.
+                  maxLength: 60
+      responses:
+        '204':
+          description: Lent
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: returnCopy
+      summary: Mark a lent copy as back
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Back on the shelf
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/imports:
     get:
       operationId: listImports
@@ -2631,7 +2937,7 @@ paths:
       operationId: createImport
       summary: Read a Trakt export or Simkl backup before importing it
       description: |
-        Send the zip from Trakt's data export, or the zip from Simkl's "Download backup", as the body. Tethr reads history, the watchlist, resume points, ratings, hidden items and, from Trakt, custom lists, and keeps them for 24 hours. Nothing is written until the import is applied, so check the counts and the unmatched list first. Everything else in the zip is ignored.
+        Send the zip from Trakt's data export, or the zip from Simkl's "Download backup", as the body. Tethr reads history, the watchlist, resume points, ratings, hidden items and, from Trakt, custom lists and the collection, and keeps them for 24 hours. Nothing is written until the import is applied, so check the counts and the unmatched list first. Everything else in the zip is ignored.
 
         Items are matched by their TMDB, IMDb and TVDB IDs. Anything without one of those is listed as unmatched rather than guessed. Simkl lists anime by its own seasons with anime-site IDs only, so anime episodes are listed as unmatched. Plays already in history at the same time are skipped, so importing the same file twice is safe.
 
@@ -4977,9 +5283,262 @@ components:
                 type: string
                 format: date-time
                 description: Left out, it's now.
+    LibraryFormat:
+      type: string
+      enum: [uhd, digital, bluray, hddvd, dvd, vcd, vhs, betamax, laserdisc]
+    LibraryShelfKey:
+      type: string
+      enum: [new, rewind, watchlist, new_season, unfinished, picks, rewatch, unwatched, nobody, twice, lent]
+    CopyDetails:
+      type: object
+      required: [media_type]
+      description: The same fields Trakt-compatible apps send for a collection. A 4K Blu-ray is `bluray` at `uhd_4k`.
+      properties:
+        media_type:
+          type: string
+          enum: [digital, bluray, hddvd, dvd, vcd, vhs, betamax, laserdisc]
+        resolution:
+          type: string
+          enum: [uhd_4k, hd_1080p, hd_1080i, hd_720p, sd_480p, sd_480i, sd_576p, sd_576i]
+        hdr:
+          type: string
+          enum: [dolby_vision, hdr10, hdr10_plus, hlg]
+        audio:
+          type: string
+          enum: [lpcm, mp3, mp2, aac, ogg, ogg_opus, wma, flac, dts, dts_ma, dts_hr, dts_x, auro_3d, dolby_digital, dolby_digital_plus, dolby_digital_plus_atmos, dolby_atmos, dolby_truehd, dolby_prologic]
+        audio_channels:
+          type: string
+          enum: ['1.0', '2.0', '2.1', '3.0', '3.1', '4.0', '4.1', '5.0', '5.1', '5.1.2', '5.1.4', '6.1', '7.1', '7.1.2', '7.1.4', '9.1', '10.1']
+        '3d':
+          type: boolean
+    NewCopies:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 1000
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CopyDetails'
+              - type: object
+                required: [item]
+                properties:
+                  item:
+                    $ref: '#/components/schemas/ItemRef'
+    LibraryCopy:
+      allOf:
+        - $ref: '#/components/schemas/CopyDetails'
+        - type: object
+          required: [id, source, added_at]
+          properties:
+            id:
+              type: integer
+              format: int64
+            source:
+              type: string
+              enum: [hand, app, import, server]
+              description: '`hand` is added on the website, `app` by an app, `import` from an export and `server` from a media server.'
+            season:
+              type: integer
+              description: Set when the copy is one season, or one episode of it.
+            episode:
+              type: integer
+              description: Set when the copy is one episode.
+            lent_to:
+              type: string
+            lent_at:
+              type: string
+              format: date-time
+            added_at:
+              type: string
+              format: date-time
+    OwnedSeason:
+      type: object
+      required: [number, whole, have, of]
+      properties:
+        number:
+          type: integer
+        whole:
+          type: boolean
+          description: A copy covers the whole season.
+        have:
+          type: integer
+          description: Episodes owned.
+        of:
+          type: integer
+          description: Episodes in the season, or 0 when Tethr doesn't know.
+    LibraryEntry:
+      type: object
+      required: [item, added_at, plays, copies]
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+        genres:
+          type: array
+          description: Tethr's own genres for the title, as on title facts.
+          items:
+            type: string
+        added_at:
+          type: string
+          format: date-time
+          description: When the first copy was added.
+        plays:
+          type: integer
+          format: int64
+        paused:
+          type: number
+          description: Where this profile stopped, as a percentage, when it has a resume point.
+        rating:
+          type: integer
+        copies:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryCopy'
+        seasons:
+          type: array
+          description: For a show, every numbered season Tethr knows of, including ones with nothing owned, plus specials when any are owned.
+          items:
+            $ref: '#/components/schemas/OwnedSeason'
+    LibraryPage:
+      type: object
+      required: [items, total, uhd, tape, lent, unwatched_minutes, watched, nobody_minutes, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryEntry'
+        total:
+          type: integer
+        uhd:
+          type: integer
+          description: How many of them have a copy at 4K.
+        tape:
+          type: integer
+          description: How many have a copy on tape.
+        lent:
+          type: integer
+        unwatched_minutes:
+          type: integer
+          description: The total running time in minutes of the titles this profile has no plays of. Titles with no known running time don't count.
+        watched:
+          type: integer
+          description: How many of them this profile has played.
+        nobody_minutes:
+          type: integer
+          description: The total running time in minutes of the ones nobody in the household has played.
+        page:
+          type: integer
+        limit:
+          type: integer
+    LibraryShelf:
+      type: object
+      required: [shelf, page]
+      properties:
+        shelf:
+          type: string
+          enum: [new, rewind, watchlist, new_season, unfinished, picks, rewatch, unwatched, nobody, twice, lent, genre]
+        genre:
+          type: string
+        page:
+          $ref: '#/components/schemas/LibraryPage'
+    LibraryDetail:
+      type: object
+      required: [household, watchlist, lists]
+      properties:
+        household:
+          type: array
+          description: Everyone in the household, or just this profile for kids and guest profiles.
+          items:
+            $ref: '#/components/schemas/HouseholdWatch'
+        last_watched_at:
+          type: string
+          format: date-time
+          description: This profile's latest play with a known date.
+        last_app:
+          type: string
+          description: The app that logged that play, when one did.
+        show:
+          $ref: '#/components/schemas/OwnedShowProgress'
+        watchlist:
+          type: boolean
+        lists:
+          type: array
+          description: Household lists this profile can see that hold the title itself.
+          items:
+            $ref: '#/components/schemas/ListName'
+    HouseholdWatch:
+      type: object
+      required: [profile_id, name, kind, plays, you]
+      properties:
+        profile_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [owner, person, kids, guest]
+        plays:
+          type: integer
+          format: int64
+        last_watched_at:
+          type: string
+          format: date-time
+        paused:
+          type: number
+        rating:
+          type: integer
+        you:
+          type: boolean
+    OwnedShowProgress:
+      type: object
+      required: [aired, watched, latest_season]
+      properties:
+        aired:
+          type: integer
+          description: Episodes aired, leaving out specials.
+        watched:
+          type: integer
+          description: How many of them this profile has played.
+        next:
+          $ref: '#/components/schemas/EpisodeNumber'
+        latest_season:
+          type: integer
+          description: The latest season with an aired episode.
+        coming:
+          $ref: '#/components/schemas/ComingSeason'
+    EpisodeNumber:
+      type: object
+      required: [season, number]
+      properties:
+        season:
+          type: integer
+        number:
+          type: integer
+    ComingSeason:
+      type: object
+      required: [season]
+      description: The next season, once one is announced.
+      properties:
+        season:
+          type: integer
+        first_aired:
+          type: string
+          format: date
+          description: Only sent to Tethr's own website.
+    ListName:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
     Export:
       type: object
-      required: [format, version, exported_at, account, passkeys, apps, connections, media_servers, profiles]
+      required: [format, version, exported_at, account, passkeys, apps, connections, media_servers, library, profiles]
       properties:
         format:
           type: string
@@ -5010,6 +5569,11 @@ components:
           description: Media servers sending plays, with who on each is matched to which profile. Their addresses aren't included.
           items:
             $ref: '#/components/schemas/MediaServer'
+        library:
+          type: array
+          description: Everything the household owns, with each copy, in title order. Plays and ratings on it are the owner's.
+          items:
+            $ref: '#/components/schemas/LibraryEntry'
         profiles:
           type: array
           items:
@@ -5098,7 +5662,7 @@ components:
           format: date-time
     ImportSummary:
       type: object
-      required: [history, watchlist, playback, ratings, hidden, list_entries, lists, list_room, unmatched]
+      required: [history, watchlist, playback, ratings, hidden, collection, list_entries, lists, list_room, unmatched]
       properties:
         history:
           $ref: '#/components/schemas/ImportCount'
@@ -5109,6 +5673,8 @@ components:
         ratings:
           $ref: '#/components/schemas/ImportCount'
         hidden:
+          $ref: '#/components/schemas/ImportCount'
+        collection:
           $ref: '#/components/schemas/ImportCount'
         list_entries:
           $ref: '#/components/schemas/ImportCount'

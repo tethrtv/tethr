@@ -115,3 +115,11 @@ WHERE l.import_id = $1 AND NOT EXISTS (SELECT 1 FROM list_items i WHERE i.list_i
 
 -- name: SetImportSummary :exec
 UPDATE imports SET summary = $2 WHERE id = $1;
+
+-- name: ImportLibraryCopy :execrows
+INSERT INTO library_copies (household_id, title_id, season_id, episode_id, media_type, resolution, hdr, audio, audio_channels, is_3d, source, added_by, added_at, import_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'import', $11, coalesce(sqlc.narg(added_at), now()), $12)
+ON CONFLICT DO NOTHING;
+
+-- name: UndoImportedCopies :execrows
+DELETE FROM library_copies WHERE import_id = $1;

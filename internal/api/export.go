@@ -72,6 +72,7 @@ func (s *Server) exportZip(ctx context.Context, h core.HouseholdExport, at time.
 		Apps:         make([]DeveloperApp, 0, len(h.Apps)),
 		Connections:  make([]Connection, 0, len(h.Connections)),
 		MediaServers: make([]MediaServer, 0, len(h.MediaServers)),
+		Library:      make([]LibraryEntry, 0, len(h.Library)),
 		Profiles:     make([]ProfileExport, 0, len(h.Profiles)),
 	}
 	for _, p := range h.Passkeys {
@@ -86,6 +87,9 @@ func (s *Server) exportZip(ctx context.Context, h core.HouseholdExport, at time.
 
 	for _, m := range h.MediaServers {
 		doc.MediaServers = append(doc.MediaServers, toMediaServer(m))
+	}
+	for _, e := range h.Library {
+		doc.Library = append(doc.Library, toLibraryEntry(ctx, e))
 	}
 
 	var rows [][]string

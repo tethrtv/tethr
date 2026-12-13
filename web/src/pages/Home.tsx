@@ -776,8 +776,8 @@ function YourData() {
       </div>
       <p className={styles.note}>
         A zip of everything in the household: every profile’s history, ratings, watchlist and resume points, plus the
-        account and connected apps. It holds a JSON file and a spreadsheet of your history. You can download it twice a
-        day, and we email you each time.
+        library, the account and connected apps. It holds a JSON file and a spreadsheet of your history. You can
+        download it twice a day, and we email you each time.
       </p>
       {code === 'sign_in_again' ? (
         <div className={styles.rowActions}>
