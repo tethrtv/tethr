@@ -8,7 +8,7 @@ import { TethrCover } from '../components/ListCover'
 import { useWatching } from '../components/Shell'
 import { Rated } from '../components/Stars'
 import { TitleLink } from '../components/TitleLink'
-import { ago, plural } from '../format'
+import { ago, plural, undated } from '../format'
 import { useNear } from '../near'
 import { useDetails } from '../tmdb'
 import { kinds, Option, progressWords, what } from './List'
@@ -201,7 +201,7 @@ function Row({ item: i, kind, showRank }: { item: Item; kind: Kind; showRank: bo
         )}
       </span>
       <span className={`${own.tools} ${styles.faint}`}>
-        {atWords[kind]} {ago(i.at)}
+        {undated(i.at) ? `${atWords[kind]}, date unknown` : `${atWords[kind]} ${ago(i.at)}`}
       </span>
     </li>
   )
