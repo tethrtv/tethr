@@ -203,6 +203,8 @@ func syncIDs(ctx context.Context, q *store.Queries, t store.Title, w WikidataTit
 		case owner.Source == "wikidata":
 			conflicts = append(conflicts, IDConflict{Provider: c[0], Value: c[1], Other: owner.TitleID, Outcome: LeftWithAnotherItem})
 			continue
+		case owner.Source == "tvmaze":
+			conflicts = append(conflicts, IDConflict{Provider: c[0], Value: c[1], Other: owner.TitleID, Outcome: "took from a tvmaze lookup"})
 		default:
 			conflicts = append(conflicts, IDConflict{Provider: c[0], Value: c[1], Other: owner.TitleID, Outcome: "took from an app's pairing"})
 		}
@@ -217,7 +219,7 @@ func syncIDs(ctx context.Context, q *store.Queries, t store.Title, w WikidataTit
 		return nil, err
 	}
 	for _, id := range have {
-		if want[[2]string{id.Provider, id.Value}] || (id.Source == "app" && !claimed[id.Provider]) {
+		if want[[2]string{id.Provider, id.Value}] || (id.Source != "wikidata" && !claimed[id.Provider]) {
 			continue
 		}
 		if err := q.DropExternalID(ctx, store.DropExternalIDParams{TitleID: t.ID, Provider: id.Provider, Value: id.Value}); err != nil {
