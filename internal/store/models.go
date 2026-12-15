@@ -484,6 +484,28 @@ type Title struct {
 	Released           *time.Time
 }
 
+type TvmazeEpisode struct {
+	ID             int32
+	ShowID         int32
+	Season         int32
+	Number         *int32
+	Kind           string
+	Airdate        *time.Time
+	AirsAt         *time.Time
+	RuntimeMinutes *int32
+}
+
+type TvmazeLookup struct {
+	TitleID    int64
+	LookedUpAt time.Time
+}
+
+type TvmazeShow struct {
+	ID        int32
+	Updated   int64
+	FetchedAt time.Time
+}
+
 type UpNextList struct {
 	ProfileID int64
 	ListID    int64

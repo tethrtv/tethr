@@ -44,3 +44,42 @@ func (r iteratorForAddEpisodeOrderEntries) Err() error {
 func (q *Queries) AddEpisodeOrderEntries(ctx context.Context, arg []AddEpisodeOrderEntriesParams) (int64, error) {
 	return q.db.CopyFrom(ctx, []string{"episode_order_entries"}, []string{"order_id", "tmdb_episode_id", "season_number", "episode_number", "position"}, &iteratorForAddEpisodeOrderEntries{rows: arg})
 }
+
+// iteratorForAddTVmazeEpisodes implements pgx.CopyFromSource.
+type iteratorForAddTVmazeEpisodes struct {
+	rows                 []AddTVmazeEpisodesParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForAddTVmazeEpisodes) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForAddTVmazeEpisodes) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].ID,
+		r.rows[0].ShowID,
+		r.rows[0].Season,
+		r.rows[0].Number,
+		r.rows[0].Kind,
+		r.rows[0].Airdate,
+		r.rows[0].AirsAt,
+		r.rows[0].RuntimeMinutes,
+	}, nil
+}
+
+func (r iteratorForAddTVmazeEpisodes) Err() error {
+	return nil
+}
+
+func (q *Queries) AddTVmazeEpisodes(ctx context.Context, arg []AddTVmazeEpisodesParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"tvmaze_episodes"}, []string{"id", "show_id", "season", "number", "kind", "airdate", "airs_at", "runtime_minutes"}, &iteratorForAddTVmazeEpisodes{rows: arg})
+}

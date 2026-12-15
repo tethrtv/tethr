@@ -29,6 +29,7 @@ import (
 	"github.com/tethrtv/tethr/internal/meta"
 	"github.com/tethrtv/tethr/internal/tmdb"
 	"github.com/tethrtv/tethr/internal/traktcompat"
+	"github.com/tethrtv/tethr/internal/tvmaze"
 	"github.com/tethrtv/tethr/internal/wikidata"
 	"github.com/tethrtv/tethr/migrations"
 )
@@ -469,6 +470,7 @@ func serve(log *slog.Logger) error {
 	go jobs.Titles{DB: db, Wikidata: wd, Log: log}.Run(ctx)
 	go jobs.Sweep{DB: db, Wikidata: wd, Log: log}.Run(ctx)
 	go jobs.Feed{DB: db, Wikidata: wd, Log: log}.Run(ctx)
+	go jobs.TVmaze{DB: db, TVmaze: &tvmaze.Client{UserAgent: wd.UserAgent, Gap: 600 * time.Millisecond}, Log: log}.Run(ctx)
 	media := &hooks.Server{DB: db, Log: log}
 	var details *meta.Server
 	var client *tmdb.Client
