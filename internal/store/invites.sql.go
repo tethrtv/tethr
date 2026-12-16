@@ -14,7 +14,7 @@ const accountOfUsername = `-- name: AccountOfUsername :one
 SELECT h.owner_account_id
 FROM profiles p
 JOIN households h ON h.id = p.household_id
-WHERE p.username = lower($1)
+WHERE lower(p.username) = lower($1)
 `
 
 func (q *Queries) AccountOfUsername(ctx context.Context, lower string) (int64, error) {
