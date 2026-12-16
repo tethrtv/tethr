@@ -19,7 +19,8 @@ func TestEpisodes(t *testing.T) {
 			{"id":1,"season":1,"number":1,"type":"regular","airdate":"2011-04-17","airtime":"21:00","airstamp":"2011-04-18T01:00:00+00:00","runtime":60},
 			{"id":2,"season":1,"number":2,"type":"regular","airdate":"2026-03-04","airtime":"","airstamp":"2026-03-04T12:00:00+00:00","runtime":null},
 			{"id":3,"season":1,"number":null,"type":"significant_special","airdate":"","airtime":"","airstamp":null,"runtime":45},
-			{"id":4,"season":1,"number":3,"type":"regular","airdate":"2026-13-40","airtime":"21:00","airstamp":"soon","runtime":null}
+			{"id":4,"season":1,"number":3,"type":"regular","airdate":"2026-13-40","airtime":"21:00","airstamp":"soon","runtime":null},
+			{"id":5,"season":1,"number":4,"type":"regular","airdate":"","airtime":"20:30","airstamp":null,"runtime":null}
 		]`))
 	}))
 	defer fake.Close()
@@ -28,10 +29,10 @@ func TestEpisodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(eps) != 4 {
-		t.Fatalf("got %d episodes, want 4", len(eps))
+	if len(eps) != 5 {
+		t.Fatalf("got %d episodes, want 5", len(eps))
 	}
-	if eps[3].AirDate != nil || eps[3].AirsAt != nil || !eps[3].BadDate || eps[0].BadDate || eps[1].BadDate || eps[2].BadDate {
+	if eps[3].AirDate != nil || eps[3].AirsAt != nil || !eps[3].BadDate || eps[0].BadDate || eps[1].BadDate || eps[2].BadDate || eps[4].BadDate || eps[4].AirsAt != nil {
 		t.Errorf("only the unreadable dates should be flagged: %+v", eps)
 	}
 	first, streamed, special := eps[0], eps[1], eps[2]
