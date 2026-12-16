@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,6 +93,57 @@ func TestYear(t *testing.T) {
 
 	if y.Unknown != 0 {
 		t.Errorf("plays without a length = %d", y.Unknown)
+	}
+	if d := y.Days[59]; len(d.Titles) != 1 || len(y.Days[0].Titles) != 0 {
+		t.Errorf("titles on a day = %v, %v", d.Titles, y.Days[0].Titles)
+	}
+	if y.ByYear != nil {
+		t.Errorf("a year has totals by year: %v", y.ByYear)
+	}
+
+	if _, err := db.Exec(ctx, `UPDATE titles SET genres = '{drama,crime}', countries = '{US}', languages = '{en}', networks = '{Q1}', year = 2008 WHERE kind = 'show'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE titles SET genres = '{science-fiction,drama}', countries = '{US,GB}', studios = '{Q2,Q3}', year = 2010 WHERE kind = 'movie'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO wikidata_classes (qid, label) VALUES ('Q1', 'AMC'), ('Q2', 'Warner Bros.'), ('Q3', '')`); err != nil {
+		t.Fatal(err)
+	}
+	all, err := Year(ctx, db, profile, AllTime, london, when("2026-02-01 12:00"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all.Year != AllTime || all.Plays != 9 || all.Days != nil || all.Busiest != nil || all.Run.Days != 0 {
+		t.Errorf("all time = %d plays, %d days, %+v busiest, %+v run", all.Plays, len(all.Days), all.Busiest, all.Run)
+	}
+	if all.NewShows != 0 || all.Shows[0].New || all.FilmsSeen[0].New {
+		t.Errorf("all time marks titles new: %d new shows", all.NewShows)
+	}
+	if len(all.ByYear) != 3 || all.ByYear[0] != (YearTotal{2024, 1, 47}) || all.ByYear[1].Plays != 7 || all.ByYear[2].Year != 2026 {
+		t.Errorf("by year = %+v", all.ByYear)
+	}
+	if !all.Through.Equal(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)) || len(all.Years) != 3 {
+		t.Errorf("through %v, years %v", all.Through, all.Years)
+	}
+	slice := func(of []Slice) string {
+		var out []string
+		for _, s := range of {
+			out = append(out, fmt.Sprintf("%s%s %d/%d/%d", s.Key, map[bool]string{true: "=" + s.Name}[s.Name != ""], s.Plays, s.Minutes, len(s.Titles)))
+		}
+		return strings.Join(out, ", ")
+	}
+	if got := slice(all.Genres); got != "drama 9/512/2, crime 7/332/1, science-fiction 2/180/1" {
+		t.Errorf("genres = %s", got)
+	}
+	if got := slice(all.Decades); got != "2000s 7/332/1, 2010s 2/180/1" {
+		t.Errorf("decades = %s", got)
+	}
+	if got := slice(all.Countries); got != "US 9/512/2, GB 2/180/1" {
+		t.Errorf("countries = %s", got)
+	}
+	if got := slice(all.Networks) + " | " + slice(all.Studios) + " | " + slice(all.Languages); got != "Q1=AMC 7/332/1 | Q2=Warner Bros. 2/180/1 | en 7/332/1" {
+		t.Errorf("networks, studios and languages = %s", got)
 	}
 
 	if _, err := db.Exec(ctx, `UPDATE titles SET runtime_minutes = NULL`); err != nil {

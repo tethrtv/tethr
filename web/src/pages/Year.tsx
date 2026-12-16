@@ -5,8 +5,10 @@ import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { Cover } from '../components/Cover'
 import { useWatching } from '../components/Shell'
+import { Slip, SlipBody } from '../components/Slip'
 import { Television } from '../components/Television'
 import { TitleLink } from '../components/TitleLink'
+import { countries, genres, languages } from '../facts'
 import { duration, ep, plural } from '../format'
 import { useNear } from '../near'
 import { image, useDetails } from '../tmdb'
@@ -15,6 +17,7 @@ import styles from './Year.module.css'
 type Summary = components['schemas']['Year']
 type Title = components['schemas']['Title']
 type Watch = components['schemas']['Watch']
+type Slice = components['schemas']['StatsSlice']
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const wallSize = 36
@@ -60,6 +63,9 @@ const you = { they: 'you', They: 'You', their: 'your', Their: 'Your', theyve: 'y
 const them = { they: 'they', They: 'They', their: 'their', Their: 'Their', theyve: 'they’ve', theyd: 'they’d' }
 const Who = createContext(you)
 
+type Picked = { title: string; ids: number[]; day?: boolean }
+const Pick = createContext<(p: Picked) => void>(() => {})
+
 function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   const [ref, seen] = useSeen<HTMLElement>()
   return (
@@ -104,7 +110,9 @@ export function useYear(profileID: number, year: number) {
     queryKey: ['year', profileID, year, zone],
     queryFn: async () => {
       const ask = (tz?: string) =>
-        api.GET('/v1/years/{year}', { params: { path: { year }, query: { profile_id: profileID, tz } } })
+        year === 0
+          ? api.GET('/v1/stats', { params: { query: { profile_id: profileID, tz } } })
+          : api.GET('/v1/years/{year}', { params: { path: { year }, query: { profile_id: profileID, tz } } })
       let answer = await ask(zone)
       if (answer.error?.code === 'invalid_time_zone') answer = await ask()
       if (answer.error?.code === 'not_started') return null
@@ -118,9 +126,11 @@ function useTheirYear(username: string, year: number, profileID?: number) {
   return useQuery({
     queryKey: ['their-year', username, profileID ?? 0, year],
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/v1/users/{username}/years/{year}', {
-        params: { path: { username, year }, query: profileID ? { profile_id: profileID } : {} },
-      })
+      const query = profileID ? { profile_id: profileID } : {}
+      const { data, error, response } =
+        year === 0
+          ? await api.GET('/v1/users/{username}/stats', { params: { path: { username }, query } })
+          : await api.GET('/v1/users/{username}/years/{year}', { params: { path: { username, year }, query } })
       if (response.status === 404) return null
       if (response.status === 403) return 'hidden' as const
       if (error) throw error
@@ -149,14 +159,16 @@ function YearView({
   username: string
   w: typeof you
 }) {
+  const all = year === 0
   const current = year === new Date().getFullYear()
-  const heading = current ? `${year} so far` : String(year)
+  const heading = all ? 'All time' : current ? `${year} so far` : String(year)
+  const [picked, setPicked] = useState<Picked | null>(null)
 
   if (summary.isPending) {
     return (
       <div className={styles.page}>
         <h2 className={styles.title}>{heading}</h2>
-        <p className={styles.lead}>Adding up {w.their} year…</p>
+        <p className={styles.lead}>Adding up {all ? `everything ${w.theyve} watched` : `${w.their} year`}…</p>
       </div>
     )
   }
@@ -164,7 +176,7 @@ function YearView({
     return (
       <div className={styles.page}>
         <h2 className={styles.title}>{heading}</h2>
-        <p className={styles.lead}>Tethr couldn’t add up this year. Try again in a moment.</p>
+        <p className={styles.lead}>Tethr couldn’t add this up. Try again in a moment.</p>
       </div>
     )
   }
@@ -172,15 +184,15 @@ function YearView({
     return (
       <div className={styles.page}>
         <h2 className={styles.title}>{heading}</h2>
-        <p className={styles.lead}>Their year isn’t shown to you.</p>
+        <p className={styles.lead}>Their stats aren’t shown to you.</p>
       </div>
     )
   }
   if (!summary.data) {
     return (
       <div className={styles.page}>
-        <h2 className={styles.title}>{year}</h2>
-        <p className={styles.lead}>That year hasn’t started yet.</p>
+        <h2 className={styles.title}>{all ? heading : year}</h2>
+        <p className={styles.lead}>{all ? 'There’s nobody with that username.' : 'That year hasn’t started yet.'}</p>
       </div>
     )
   }
@@ -189,84 +201,110 @@ function YearView({
 
   return (
     <Who.Provider value={w}>
-      <div className={styles.page}>
-        <title>{`${heading} · Tethr`}</title>
-        <header className={styles.head}>
-          <h2 className={styles.title}>{heading}</h2>
-          <Lead y={y} current={current} />
-          {others.length > 0 && (
-            <p className={styles.years}>
-              <span className={styles.faint}>Other years</span>
-              {others.map((n) => (
-                <Link
-                  key={n}
-                  to="/@{$username}/$year"
-                  params={{ username, year: String(n) }}
-                  className={styles.yearLink}
-                >
-                  {n}
-                </Link>
-              ))}
-            </p>
+      <Pick.Provider value={setPicked}>
+        <div className={styles.page}>
+          <title>{`${heading} · Tethr`}</title>
+          <header className={styles.head}>
+            <h2 className={styles.title}>{heading}</h2>
+            {all ? <LeadAll y={y} /> : <Lead y={y} current={current} />}
+            {(others.length > 0 || !all) && (
+              <p className={styles.years}>
+                <span className={styles.faint}>{all ? 'Years' : 'Other years'}</span>
+                {!all && (
+                  <Link to="/@{$username}/$year" params={{ username, year: 'all' }} className={styles.yearLink}>
+                    All time
+                  </Link>
+                )}
+                {others.map((n) => (
+                  <Link
+                    key={n}
+                    to="/@{$username}/$year"
+                    params={{ username, year: String(n) }}
+                    className={styles.yearLink}
+                  >
+                    {n}
+                  </Link>
+                ))}
+              </p>
+            )}
+          </header>
+
+          {y.plays > 0 && (
+            <>
+              {all ? (
+                y.by_year.length > 1 && (
+                  <Section title="Year by year">
+                    <ByYear y={y} username={username} />
+                  </Section>
+                )
+              ) : (
+                <Section title="The year on one page">
+                  <p className={styles.small}>
+                    Each square is a day. The brighter it is, the longer {w.they} watched. Pick a day to see what was
+                    on.
+                  </p>
+                  <Planner y={y} />
+                </Section>
+              )}
+
+              <Section title={`Everything ${w.they} watched`} className={styles.wallSection}>
+                <Wall y={y} />
+              </Section>
+
+              {(y.first || y.latest) && (
+                <Section title="On the box">
+                  <div className={styles.tellies}>
+                    {y.first && (
+                      <Telly
+                        watch={y.first}
+                        label={all ? 'First ever' : current ? 'First this year' : `First of ${year}`}
+                      />
+                    )}
+                    {y.latest && y.latest.id !== y.first?.id && (
+                      <Telly watch={y.latest} label={all || current ? 'Most recent' : `Last of ${year}`} />
+                    )}
+                  </div>
+                </Section>
+              )}
+
+              <div className={styles.columns}>
+                {y.shows.length > 0 && (
+                  <Section title="Most watched">
+                    <TopShows shows={y.shows.slice(0, 10)} />
+                  </Section>
+                )}
+                {y.hours.some((n) => n > 0) && (
+                  <Section title={`When ${w.they} press play`}>
+                    <Hours hours={y.hours} />
+                  </Section>
+                )}
+              </div>
+
+              <div className={styles.columns}>
+                {y.busiest && (
+                  <Section title="Biggest day">
+                    <Busiest day={y.busiest} timed={timed(y)} />
+                  </Section>
+                )}
+                {y.run.days > 1 && y.run.from && (
+                  <Section title="Longest run">
+                    <Run days={y.run.days} from={y.run.from} />
+                  </Section>
+                )}
+              </div>
+
+              <Breakdowns y={y} />
+
+              {!all && y.film_plays.length > 0 && (
+                <Section title="Films, in order">
+                  <Films films={y.film_plays} />
+                </Section>
+              )}
+            </>
           )}
-        </header>
-
-        {y.plays > 0 && (
-          <>
-            <Section title="The year on one page">
-              <p className={styles.small}>Each square is a day. The brighter it is, the longer {w.they} watched.</p>
-              <Planner y={y} />
-            </Section>
-
-            <Section title={`Everything ${w.they} watched`} className={styles.wallSection}>
-              <Wall y={y} />
-            </Section>
-
-            {(y.first || y.latest) && (
-              <Section title="On the box">
-                <div className={styles.tellies}>
-                  {y.first && <Telly watch={y.first} label={current ? 'First this year' : `First of ${year}`} />}
-                  {y.latest && y.latest.id !== y.first?.id && (
-                    <Telly watch={y.latest} label={current ? 'Most recent' : `Last of ${year}`} />
-                  )}
-                </div>
-              </Section>
-            )}
-
-            <div className={styles.columns}>
-              {y.shows.length > 0 && (
-                <Section title="Most watched">
-                  <TopShows shows={y.shows.slice(0, 10)} />
-                </Section>
-              )}
-              {y.hours.some((n) => n > 0) && (
-                <Section title={`When ${w.they} press play`}>
-                  <Hours hours={y.hours} />
-                </Section>
-              )}
-            </div>
-
-            <div className={styles.columns}>
-              {y.busiest && (
-                <Section title="Biggest day">
-                  <Busiest day={y.busiest} timed={timed(y)} />
-                </Section>
-              )}
-              {y.run.days > 1 && y.run.from && (
-                <Section title="Longest run">
-                  <Run days={y.run.days} from={y.run.from} />
-                </Section>
-              )}
-            </div>
-
-            {y.film_plays.length > 0 && (
-              <Section title="Films, in order">
-                <Films films={y.film_plays} />
-              </Section>
-            )}
-          </>
-        )}
-      </div>
+        </div>
+        <PickedSlip y={y} picked={picked} when={all ? 'all time' : heading} onClose={() => setPicked(null)} />
+      </Pick.Provider>
     </Who.Provider>
   )
 }
@@ -345,17 +383,11 @@ function Planner({ y }: { y: Summary }) {
     const b = box.current?.getBoundingClientRect()
     if (b) setTip({ x: r.left + r.width / 2 - b.left, y: r.top - b.top, text })
   }
-  const active = y.days.filter((d) => d.plays > 0).length
+  const pick = useContext(Pick)
 
   return (
     <div className={styles.plannerScroll}>
-      <div
-        className={styles.planner}
-        ref={box}
-        onPointerLeave={() => setTip(null)}
-        role="img"
-        aria-label={`A calendar of ${y.year}, with something played on ${active} of ${y.days.length} days.`}
-      >
+      <div className={styles.planner} ref={box} onPointerLeave={() => setTip(null)}>
         <div className={`${styles.plannerRow} ${styles.dates}`} aria-hidden="true">
           <span />
           {dates.map((n) => (
@@ -365,8 +397,8 @@ function Planner({ y }: { y: Summary }) {
         {shown.map((m) => {
           const length = new Date(Date.UTC(y.year, m + 1, 0)).getUTCDate()
           return (
-            <div key={m} className={styles.plannerRow} aria-hidden="true">
-              <span className={styles.month}>
+            <div key={m} className={styles.plannerRow}>
+              <span className={styles.month} aria-hidden="true">
                 {new Date(Date.UTC(y.year, m, 1)).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}
               </span>
               {dates.map((n) => {
@@ -374,7 +406,8 @@ function Planner({ y }: { y: Summary }) {
                 const at = Date.UTC(y.year, m, n)
                 const index = Math.round((at - start) / 86400000)
                 const day = y.days[index]
-                if (d >= length || !day) return <span key={n} className={`${styles.day} ${styles.none}`} />
+                if (d >= length || !day)
+                  return <span key={n} className={`${styles.day} ${styles.none}`} aria-hidden="true" />
                 const weekday = new Date(at).getUTCDay()
                 const label = new Date(at).toLocaleDateString('en-GB', {
                   weekday: 'short',
@@ -385,12 +418,39 @@ function Planner({ y }: { y: Summary }) {
                 const text = day.plays
                   ? `${label}: ${plural(day.plays, 'play')}${day.minutes ? `, ${duration(day.minutes)}` : ''}`
                   : `${label}: nothing`
+                const look = `${styles.day} ${styles[`l${level(day)}`] ?? ''} ${weekday === 0 || weekday === 6 ? styles.weekend : ''}`
+                if (!day.plays) {
+                  return (
+                    <span
+                      key={n}
+                      className={look}
+                      style={{ '--i': index } as CSSProperties}
+                      onPointerEnter={(e) => show(e, text)}
+                      aria-hidden="true"
+                    />
+                  )
+                }
                 return (
-                  <span
+                  <button
                     key={n}
-                    className={`${styles.day} ${styles[`l${level(day)}`] ?? ''} ${weekday === 0 || weekday === 6 ? styles.weekend : ''}`}
+                    type="button"
+                    className={`${look} ${styles.dayButton}`}
                     style={{ '--i': index } as CSSProperties}
                     onPointerEnter={(e) => show(e, text)}
+                    aria-label={text}
+                    onClick={() =>
+                      pick({
+                        title: new Date(at).toLocaleDateString('en-GB', {
+                          weekday: 'long',
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                          timeZone: 'UTC',
+                        }),
+                        ids: day.titles,
+                        day: true,
+                      })
+                    }
                   />
                 )
               })}
@@ -655,6 +715,207 @@ function FilmRow({ film, index }: { film: Summary['film_plays'][number]; index: 
       </TitleLink>
       <span className={styles.filmYear}>{film.film.year ?? ''}</span>
       <span>{film.again ? <span className={styles.again}>Again</span> : null}</span>
+    </li>
+  )
+}
+
+function LeadAll({ y }: { y: Summary }) {
+  const w = useContext(Who)
+  if (y.plays === 0) {
+    return (
+      <p className={styles.lead}>
+        Nothing played yet.
+        {w === you && ' Everything your apps log, and anything you import, adds up here.'}
+      </p>
+    )
+  }
+  const hours = Math.round(y.minutes / 60)
+  const years = y.by_year.length
+  return (
+    <p className={styles.lead}>
+      Altogether {w.theyve} watched{' '}
+      {timed(y) && (
+        <>
+          about{' '}
+          <strong>
+            <Marked>{hours >= 2 ? <CountUp to={hours} /> : duration(y.minutes)}</Marked>
+            {hours >= 2 && ' hours'}
+          </strong>
+          :{' '}
+        </>
+      )}
+      {both(y.episodes > 0 && plural(y.episodes, 'episode'), y.films > 0 && plural(y.films, 'film'))}
+      {years > 1 ? `, across ${years} years` : ''}.
+      {y.episodes > 0 && y.shows.length > 0 && ` Those episodes come from ${plural(y.shows.length, 'show')}.`}
+      {y.rewatched > 0 && ` ${w.They} went back to ${plural(y.rewatched, 'thing')} ${w.theyd} seen before.`}
+    </p>
+  )
+}
+
+function ByYear({ y, username }: { y: Summary; username: string }) {
+  const by = timed(y) ? (t: { minutes: number }) => t.minutes : (t: { plays: number }) => t.plays
+  const most = Math.max(1, ...y.by_year.map(by))
+  return (
+    <ol className={styles.top}>
+      {[...y.by_year].reverse().map((t, i) => (
+        <li key={t.year} className={styles.topRow} style={{ '--i': i, '--share': by(t) / most } as CSSProperties}>
+          <span className={styles.rank} />
+          <span className={styles.topMain}>
+            <Link to="/@{$username}/$year" params={{ username, year: String(t.year) }} className={styles.topName}>
+              {t.year}
+            </Link>
+            <span className={styles.bar} aria-hidden="true" />
+          </span>
+          <span className={styles.topNum}>
+            {timed(y) && t.minutes > 0 ? duration(t.minutes) : plural(t.plays, 'play')}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+const one = (name: (codes: string[]) => string | undefined) => (s: Slice) => name([s.key]) ?? s.key
+
+function Breakdowns({ y }: { y: Summary }) {
+  const pairs: [string, Slice[], (s: Slice) => string][][] = [
+    [
+      ['Genres', y.genres, one(genres)],
+      ['Decades', y.decades, (s) => s.key],
+    ],
+    [
+      ['Countries', y.countries, one(countries)],
+      ['Languages', y.languages, one(languages)],
+    ],
+    [
+      ['Networks and services', y.networks, (s) => s.name ?? s.key],
+      ['Studios', y.studios, (s) => s.name ?? s.key],
+    ],
+  ]
+  return pairs.map((pair) => {
+    const shown = pair.filter(([, slices]) => slices.length > 0)
+    if (shown.length === 0) return null
+    return (
+      <div key={pair[0][0]} className={styles.columns}>
+        {shown.map(([title, slices, name]) => (
+          <Section key={title} title={title}>
+            <Ranked y={y} slices={slices} name={name} />
+          </Section>
+        ))}
+      </div>
+    )
+  })
+}
+
+const rankedSize = 8
+
+function Ranked({ y, slices, name }: { y: Summary; slices: Slice[]; name: (s: Slice) => string }) {
+  const pick = useContext(Pick)
+  const [open, setOpen] = useState(false)
+  const by = timed(y) ? (s: Slice) => s.minutes : (s: Slice) => s.plays
+  const most = Math.max(1, ...slices.map(by))
+  const shown = open ? slices : slices.slice(0, rankedSize)
+  return (
+    <>
+      <ol className={styles.top}>
+        {shown.map((s, i) => (
+          <li key={s.key} className={styles.topRow} style={{ '--i': i, '--share': by(s) / most } as CSSProperties}>
+            <span className={styles.rank}>{i + 1}</span>
+            <span className={styles.topMain}>
+              <button
+                type="button"
+                className={`${styles.topName} ${styles.rowButton}`}
+                onClick={() => pick({ title: name(s), ids: s.titles })}
+              >
+                {name(s)}
+              </button>
+              <span className={styles.bar} aria-hidden="true" />
+            </span>
+            <span className={styles.topNum}>
+              {timed(y) && s.minutes > 0 ? duration(s.minutes) : plural(s.plays, 'play')}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {slices.length > rankedSize && (
+        <button type="button" className={styles.moreButton} onClick={() => setOpen(!open)}>
+          {open ? 'Show fewer' : `Show all ${slices.length}`}
+        </button>
+      )}
+    </>
+  )
+}
+
+function tilesOf(y: Summary) {
+  const tiles = new Map<number, Tile>()
+  for (const s of y.shows) {
+    if (s.show.ids.tethr)
+      tiles.set(s.show.ids.tethr, { title: s.show, kind: 'show', note: plural(s.episodes, 'episode') })
+  }
+  const films = new Map<number, number>()
+  for (const f of y.film_plays) {
+    const id = f.film.ids.tethr
+    if (!id) continue
+    films.set(id, (films.get(id) ?? 0) + 1)
+    tiles.set(id, { title: f.film, kind: 'movie', note: '' })
+  }
+  for (const [id, n] of films) {
+    const tile = tiles.get(id)
+    if (tile) tile.note = n > 1 ? `Film, seen ${n} times` : 'Film'
+  }
+  return tiles
+}
+
+function PickedSlip({
+  y,
+  picked,
+  when,
+  onClose,
+}: {
+  y: Summary
+  picked: Picked | null
+  when: string
+  onClose: () => void
+}) {
+  const [last, setLast] = useState(picked)
+  if (picked && picked !== last) setLast(picked)
+  const shown = picked ?? last
+  const tiles = tilesOf(y)
+  const list = (shown?.ids ?? []).flatMap((id) => tiles.get(id) ?? [])
+  return (
+    <Slip
+      open={picked !== null}
+      onClose={onClose}
+      title={shown ? (shown.day ? shown.title : `${shown.title}, ${when}`) : ''}
+    >
+      <SlipBody>
+        <p className={styles.small}>{plural(list.length, 'title')}</p>
+        <ul className={styles.pickList}>
+          {list.map((t) => (
+            <PickRow key={t.title.ids.tethr} tile={shown?.day ? { ...t, note: '' } : t} onPick={onClose} />
+          ))}
+        </ul>
+      </SlipBody>
+    </Slip>
+  )
+}
+
+function PickRow({ tile, onPick }: { tile: Tile; onPick: () => void }) {
+  const [ref, near] = useNear<HTMLLIElement>()
+  const meta = useDetails(tile.kind, tile.title.ids.tmdb, near)
+  const id = tile.title.ids.tethr ?? 0
+  const name = meta?.name ?? tile.title.name ?? 'Untitled'
+  return (
+    <li ref={ref}>
+      <TitleLink type={tile.kind} slug={tile.title.slug} className={styles.pickRow} onClick={onPick}>
+        <span className={styles.pickCover}>
+          <Cover id={id} name={name} poster={meta?.poster} />
+        </span>
+        <span className={styles.pickText}>
+          <span className={styles.pickName}>{name}</span>
+          <span className={styles.faint}>{tile.note}</span>
+        </span>
+      </TitleLink>
     </li>
   )
 }

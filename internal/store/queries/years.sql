@@ -17,3 +17,6 @@ SELECT DISTINCT extract(year FROM watched_at AT TIME ZONE CASE precision WHEN 'd
 FROM watch_events
 WHERE profile_id = $1 AND precision <> 'none'
 ORDER BY year DESC;
+
+-- name: StatsFacts :many
+SELECT id, genres, countries, languages, studios, networks FROM titles WHERE id = ANY(@ids::bigint[]);

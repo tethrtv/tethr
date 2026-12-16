@@ -145,8 +145,8 @@ function YourHistory() {
 function YourYear() {
   const { username = '', year = '' } = useParams({ strict: false })
   const me = useMe()
-  const n = Number(year)
-  if (!/^\d{4}$/.test(year) || n <= 1900) return <NotFound />
+  const n = year === 'all' ? 0 : Number(year)
+  if (year !== 'all' && (!/^\d{4}$/.test(year) || n <= 1900)) return <NotFound />
   if (me.isPending) return null
   if (me.isError) return <Broken error={me.error} />
   if (!me.data) {

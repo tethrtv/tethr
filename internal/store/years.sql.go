@@ -42,6 +42,46 @@ func (q *Queries) PlayYears(ctx context.Context, arg PlayYearsParams) ([]int32, 
 	return items, nil
 }
 
+const statsFacts = `-- name: StatsFacts :many
+SELECT id, genres, countries, languages, studios, networks FROM titles WHERE id = ANY($1::bigint[])
+`
+
+type StatsFactsRow struct {
+	ID        int64
+	Genres    []string
+	Countries []string
+	Languages []string
+	Studios   []string
+	Networks  []string
+}
+
+func (q *Queries) StatsFacts(ctx context.Context, ids []int64) ([]StatsFactsRow, error) {
+	rows, err := q.db.Query(ctx, statsFacts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StatsFactsRow
+	for rows.Next() {
+		var i StatsFactsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Genres,
+			&i.Countries,
+			&i.Languages,
+			&i.Studios,
+			&i.Networks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const yearPlays = `-- name: YearPlays :many
 SELECT w.id, w.title_id, w.episode_id, w.watched_at, w.precision, w.action, w.duration_seconds,
   EXISTS (

@@ -123,6 +123,9 @@ func (s *Server) GetUserYear(ctx context.Context, req GetUserYearRequestObject) 
 	if !ok {
 		return GetUserYear401JSONResponse{notConnected}, err
 	}
+	if req.Year == core.AllTime {
+		return GetUserYear404JSONResponse(problem("not_found", "There’s no year 0. All time is at /v1/users/{username}/stats.")), nil
+	}
 	y, err := core.UserYear(ctx, s.DB, viewer, req.Username, req.Year, time.Now())
 	switch {
 	case errors.Is(err, core.ErrNotFound):
@@ -135,6 +138,30 @@ func (s *Server) GetUserYear(ctx context.Context, req GetUserYearRequestObject) 
 		return nil, err
 	}
 	return GetUserYear200JSONResponse(toYear(ctx, y)), nil
+}
+
+func (s *Server) GetUserAllTime(ctx context.Context, req GetUserAllTimeRequestObject) (GetUserAllTimeResponseObject, error) {
+	viewer, ok, err := s.reader(ctx, req.Params.ProfileId)
+	if errors.Is(err, core.ErrNotFound) {
+		return GetUserAllTime404JSONResponse(noSuchProfile), nil
+	}
+	if !ok {
+		return GetUserAllTime401JSONResponse{notConnected}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, allTimeLimit)
+	defer cancel()
+	y, err := core.UserYear(ctx, s.DB, viewer, req.Username, core.AllTime, time.Now())
+	switch {
+	case errors.Is(err, core.ErrNotFound):
+		return GetUserAllTime404JSONResponse(problem("not_found", "There’s nobody with that username.")), nil
+	case errors.Is(err, core.ErrOutsideHousehold):
+		return GetUserAllTime403JSONResponse(outsideHousehold), nil
+	case errors.Is(err, core.ErrNotShown):
+		return GetUserAllTime403JSONResponse(problem("not_shown", "Their stats aren’t shown to you.")), nil
+	case err != nil:
+		return nil, err
+	}
+	return GetUserAllTime200JSONResponse(toYear(ctx, y)), nil
 }
 
 func (s *Server) ListFollowing(ctx context.Context, req ListFollowingRequestObject) (ListFollowingResponseObject, error) {

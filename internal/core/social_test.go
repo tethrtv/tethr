@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -96,6 +97,15 @@ func TestProfileSections(t *testing.T) {
 	}
 	if y.Latest == nil || y.Latest.Precision != "day" {
 		t.Errorf("the latest play keeps its time = %+v", y.Latest)
+	}
+	all, err := UserYear(ctx, db, other, "nathan", AllTime, evening.AddDate(0, 1, 0))
+	if err != nil || all.Plays != y.Plays || all.Films != 1 || all.Hours != [24]int{} || len(all.ByYear) != 1 {
+		t.Errorf("someone's all time without the kept-off film = %+v, %v", all, err)
+	}
+	for _, g := range all.Genres {
+		if slices.Contains(g.Titles, film.ID) {
+			t.Errorf("the kept-off film is in %s", g.Key)
+		}
 	}
 	if err := PutBackOnProfile(ctx, db, nathan, film.ID); err != nil {
 		t.Fatal(err)

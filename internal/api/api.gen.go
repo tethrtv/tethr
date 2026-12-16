@@ -3748,6 +3748,17 @@ type SignUp struct {
 	Username string `json:"username"`
 }
 
+// StatsSlice defines model for StatsSlice.
+type StatsSlice struct {
+	Key     string  `json:"key"`
+	Minutes int     `json:"minutes"`
+	Name    *string `json:"name,omitempty"`
+	Plays   int     `json:"plays"`
+
+	// Titles Tethr IDs of the titles in it, most minutes first. Each is in `shows` or `film_plays`.
+	Titles []int64 `json:"titles"`
+}
+
 // SyncResult defines model for SyncResult.
 type SyncResult struct {
 	Added    int `json:"added"`
@@ -4008,23 +4019,41 @@ type Year struct {
 	// Busiest The day with the most plays, and what you played most that day.
 	Busiest *BusiestDay `json:"busiest,omitempty"`
 
-	// Days One entry per day from 1 January to `through`.
-	Days     []YearDay `json:"days"`
-	Episodes int       `json:"episodes"`
+	// ByYear Plays and minutes for each year, oldest first. Only for all time, otherwise empty.
+	ByYear []YearTotal `json:"by_year"`
+
+	// Countries Countries of origin as ISO 3166 codes, from Wikidata, most minutes first.
+	Countries []StatsSlice `json:"countries"`
+
+	// Days One entry per day from 1 January to `through`. Empty for all time.
+	Days []YearDay `json:"days"`
+
+	// Decades The decade each title first came out, oldest first, with `key` such as `1990s`.
+	Decades  []StatsSlice `json:"decades"`
+	Episodes int          `json:"episodes"`
 
 	// FilmPlays Every film you played, in the order you played them.
 	FilmPlays []YearFilm `json:"film_plays"`
 	Films     int        `json:"films"`
 	First     *Watch     `json:"first,omitempty"`
 
+	// Genres Tethr's genres, from Wikidata, most minutes first. A title with several genres counts towards each.
+	Genres []StatsSlice `json:"genres"`
+
 	// Hours Plays that started in each hour of the day, from midnight.
-	Hours  []int  `json:"hours"`
-	Latest *Watch `json:"latest,omitempty"`
+	Hours []int `json:"hours"`
+
+	// Languages Original languages as IETF tags, from Wikidata, most minutes first.
+	Languages []StatsSlice `json:"languages"`
+	Latest    *Watch       `json:"latest,omitempty"`
 
 	// Minutes Roughly how long it all took, from each play's length where the app sent one and the title's usual runtime otherwise.
 	Minutes int `json:"minutes"`
 
-	// NewShows Shows you played for the first time this year.
+	// Networks Networks and services, with `key` a Wikidata ID and `name` its label, most minutes first.
+	Networks []StatsSlice `json:"networks"`
+
+	// NewShows Shows you played for the first time this year. Always 0 for all time.
 	NewShows int `json:"new_shows"`
 	Plays    int `json:"plays"`
 
@@ -4040,9 +4069,14 @@ type Year struct {
 	// Shows Every show you played, most episodes first.
 	Shows []YearShow `json:"shows"`
 
-	// Through The last day counted. Today for the current year, otherwise 31 December.
+	// Studios Studios, with `key` a Wikidata ID and `name` its label, most minutes first.
+	Studios []StatsSlice `json:"studios"`
+
+	// Through The last day counted. Today for the current year and for all time, otherwise 31 December.
 	Through openapi_types.Date `json:"through"`
-	Year    int                `json:"year"`
+
+	// Year `0` for all time.
+	Year int `json:"year"`
 
 	// Years Every year with a dated play, newest first.
 	Years []int `json:"years"`
@@ -4052,6 +4086,9 @@ type Year struct {
 type YearDay struct {
 	Minutes int `json:"minutes"`
 	Plays   int `json:"plays"`
+
+	// Titles Tethr IDs of the titles played that day, in the order they were first played. Each is in `shows` or `film_plays`.
+	Titles []int64 `json:"titles"`
 }
 
 // YearFilm defines model for YearFilm.
@@ -4060,7 +4097,7 @@ type YearFilm struct {
 	Again bool  `json:"again"`
 	Film  Title `json:"film"`
 
-	// New The first time you played this film was this year.
+	// New The first time you played this film was this year. Always false for all time.
 	New       bool              `json:"new"`
 	Precision YearFilmPrecision `json:"precision"`
 	WatchedAt time.Time         `json:"watched_at"`
@@ -4080,9 +4117,16 @@ type YearShow struct {
 	Episodes int `json:"episodes"`
 	Minutes  int `json:"minutes"`
 
-	// New The first time you played this show was this year.
+	// New The first time you played this show was this year. Always false for all time.
 	New  bool  `json:"new"`
 	Show Title `json:"show"`
+}
+
+// YearTotal defines model for YearTotal.
+type YearTotal struct {
+	Minutes int `json:"minutes"`
+	Plays   int `json:"plays"`
+	Year    int `json:"year"`
 }
 
 // DeviceCode defines model for DeviceCode.
@@ -4700,6 +4744,15 @@ type SearchParamsScope string
 // SearchParamsType defines parameters for Search.
 type SearchParamsType string
 
+// GetAllTimeParams defines parameters for GetAllTime.
+type GetAllTimeParams struct {
+	// Tz An IANA time zone such as `Europe/London`. Left out, days run in UTC.
+	Tz *string `form:"tz,omitempty" json:"tz,omitempty"`
+
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
 // GetTitleParams defines parameters for GetTitle.
 type GetTitleParams struct {
 	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
@@ -4795,6 +4848,12 @@ type FollowUserParams struct {
 
 // GetUserListParams defines parameters for GetUserList.
 type GetUserListParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// GetUserAllTimeParams defines parameters for GetUserAllTime.
+type GetUserAllTimeParams struct {
 	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
@@ -5261,6 +5320,9 @@ type ServerInterface interface {
 	// EndSession Sign out one device
 	// (DELETE /v1/sessions/{id})
 	EndSession(w http.ResponseWriter, r *http.Request, id Id)
+	// GetAllTime All your watching, added up
+	// (GET /v1/stats)
+	GetAllTime(w http.ResponseWriter, r *http.Request, params GetAllTimeParams)
 	// GetTitle A film or show, with what you've watched, rated and listed
 	// (GET /v1/titles/{id})
 	GetTitle(w http.ResponseWriter, r *http.Request, id string, params GetTitleParams)
@@ -5315,6 +5377,9 @@ type ServerInterface interface {
 	// GetUserList One list by its address
 	// (GET /v1/users/{username}/lists/{slug})
 	GetUserList(w http.ResponseWriter, r *http.Request, username string, slug string, params GetUserListParams)
+	// GetUserAllTime Someone's watching, added up for all time
+	// (GET /v1/users/{username}/stats)
+	GetUserAllTime(w http.ResponseWriter, r *http.Request, username string, params GetUserAllTimeParams)
 	// GetUserYear Someone's year of watching
 	// (GET /v1/users/{username}/years/{year})
 	GetUserYear(w http.ResponseWriter, r *http.Request, username string, year int, params GetUserYearParams)
@@ -9344,6 +9409,52 @@ func (siw *ServerInterfaceWrapper) EndSession(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetAllTime operation middleware
+func (siw *ServerInterfaceWrapper) GetAllTime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAllTimeParams
+
+	// ------------- Optional query parameter "tz" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tz", r.URL.Query(), &params.Tz, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tz"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tz", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAllTime(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetTitle operation middleware
 func (siw *ServerInterfaceWrapper) GetTitle(w http.ResponseWriter, r *http.Request) {
 
@@ -10054,6 +10165,48 @@ func (siw *ServerInterfaceWrapper) GetUserList(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetUserAllTime operation middleware
+func (siw *ServerInterfaceWrapper) GetUserAllTime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", r.PathValue("username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUserAllTimeParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUserAllTime(w, r, username, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetUserYear operation middleware
 func (siw *ServerInterfaceWrapper) GetUserYear(w http.ResponseWriter, r *http.Request) {
 
@@ -10470,6 +10623,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/users/{username}/follow", wrapper.UnfollowUser)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/users/{username}/follow", wrapper.FollowUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/users/{username}/years/{year}", wrapper.GetUserYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/users/{username}/stats", wrapper.GetUserAllTime)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/following", wrapper.ListFollowing)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/following/activity", wrapper.GetFollowingActivity)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/followers", wrapper.ListProfileFollowers)
@@ -10492,6 +10646,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/calendar/reset", wrapper.ResetCalendar)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/popular", wrapper.GetPopular)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/years/{year}", wrapper.GetYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/stats", wrapper.GetAllTime)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/titles/{id}", wrapper.GetTitle)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/titles/{id}/reports", wrapper.ReportTitle)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/titles/{id}/episode-order", wrapper.UseAiredOrder)
@@ -16336,6 +16491,70 @@ func (response EndSession404JSONResponse) VisitEndSessionResponse(w http.Respons
 	return err
 }
 
+type GetAllTimeRequestObject struct {
+	Params GetAllTimeParams
+}
+
+type GetAllTimeResponseObject interface {
+	VisitGetAllTimeResponse(w http.ResponseWriter) error
+}
+
+type GetAllTime200JSONResponse Year
+
+func (response GetAllTime200JSONResponse) VisitGetAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAllTime400JSONResponse struct{ ProblemJSONResponse }
+
+func (response GetAllTime400JSONResponse) VisitGetAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAllTime401JSONResponse Problem
+
+func (response GetAllTime401JSONResponse) VisitGetAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAllTime404JSONResponse Problem
+
+func (response GetAllTime404JSONResponse) VisitGetAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTitleRequestObject struct {
 	Id     string `json:"id"`
 	Params GetTitleParams
@@ -17291,6 +17510,71 @@ func (response GetUserList404JSONResponse) VisitGetUserListResponse(w http.Respo
 	return err
 }
 
+type GetUserAllTimeRequestObject struct {
+	Username string `json:"username"`
+	Params   GetUserAllTimeParams
+}
+
+type GetUserAllTimeResponseObject interface {
+	VisitGetUserAllTimeResponse(w http.ResponseWriter) error
+}
+
+type GetUserAllTime200JSONResponse Year
+
+func (response GetUserAllTime200JSONResponse) VisitGetUserAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAllTime401JSONResponse struct{ ProblemJSONResponse }
+
+func (response GetUserAllTime401JSONResponse) VisitGetUserAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAllTime403JSONResponse Problem
+
+func (response GetUserAllTime403JSONResponse) VisitGetUserAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAllTime404JSONResponse Problem
+
+func (response GetUserAllTime404JSONResponse) VisitGetUserAllTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetUserYearRequestObject struct {
 	Username string `json:"username"`
 	Year     int    `json:"year"`
@@ -17893,6 +18177,9 @@ type StrictServerInterface interface {
 	// EndSession Sign out one device
 	// (DELETE /v1/sessions/{id})
 	EndSession(ctx context.Context, request EndSessionRequestObject) (EndSessionResponseObject, error)
+	// GetAllTime All your watching, added up
+	// (GET /v1/stats)
+	GetAllTime(ctx context.Context, request GetAllTimeRequestObject) (GetAllTimeResponseObject, error)
 	// GetTitle A film or show, with what you've watched, rated and listed
 	// (GET /v1/titles/{id})
 	GetTitle(ctx context.Context, request GetTitleRequestObject) (GetTitleResponseObject, error)
@@ -17947,6 +18234,9 @@ type StrictServerInterface interface {
 	// GetUserList One list by its address
 	// (GET /v1/users/{username}/lists/{slug})
 	GetUserList(ctx context.Context, request GetUserListRequestObject) (GetUserListResponseObject, error)
+	// GetUserAllTime Someone's watching, added up for all time
+	// (GET /v1/users/{username}/stats)
+	GetUserAllTime(ctx context.Context, request GetUserAllTimeRequestObject) (GetUserAllTimeResponseObject, error)
 	// GetUserYear Someone's year of watching
 	// (GET /v1/users/{username}/years/{year})
 	GetUserYear(ctx context.Context, request GetUserYearRequestObject) (GetUserYearResponseObject, error)
@@ -20917,6 +21207,32 @@ func (sh *strictHandler) EndSession(w http.ResponseWriter, r *http.Request, id I
 	}
 }
 
+// GetAllTime operation middleware
+func (sh *strictHandler) GetAllTime(w http.ResponseWriter, r *http.Request, params GetAllTimeParams) {
+	var request GetAllTimeRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAllTime(ctx, request.(GetAllTimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAllTime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAllTimeResponseObject); ok {
+		if err := validResponse.VisitGetAllTimeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetTitle operation middleware
 func (sh *strictHandler) GetTitle(w http.ResponseWriter, r *http.Request, id string, params GetTitleParams) {
 	var request GetTitleRequestObject
@@ -21405,6 +21721,33 @@ func (sh *strictHandler) GetUserList(w http.ResponseWriter, r *http.Request, use
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetUserListResponseObject); ok {
 		if err := validResponse.VisitGetUserListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetUserAllTime operation middleware
+func (sh *strictHandler) GetUserAllTime(w http.ResponseWriter, r *http.Request, username string, params GetUserAllTimeParams) {
+	var request GetUserAllTimeRequestObject
+
+	request.Username = username
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetUserAllTime(ctx, request.(GetUserAllTimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUserAllTime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUserAllTimeResponseObject); ok {
+		if err := validResponse.VisitGetUserAllTimeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

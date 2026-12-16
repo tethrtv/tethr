@@ -70,8 +70,11 @@ export function ProfileSections({ user, mine }: { user: User; mine?: boolean }) 
       )}
       {user.years && user.years.length > 0 && (
         <section>
-          <h2 className={lists.sectionTitle}>Years</h2>
+          <h2 className={lists.sectionTitle}>Stats</h2>
           <p className={styles.years}>
+            <Link to="/@{$username}/$year" params={{ username: user.username, year: 'all' }} className={styles.year}>
+              All time
+            </Link>
             {user.years.map((y) => (
               <Link
                 key={y}
@@ -294,7 +297,7 @@ const parts = [
   { key: 'recent', label: 'Recently watched', note: 'Your last 20 plays, by day. Never the time.' },
   { key: 'ratings', label: 'Ratings', note: 'Your latest ratings of films and shows.' },
   { key: 'favourites', label: 'Favourites', note: 'Up to 50 films and shows you’ve rated 9 or 10.' },
-  { key: 'year', label: 'Your year', note: 'Each year’s page, without the times you watched.' },
+  { key: 'year', label: 'Your stats', note: 'All time and each year, without the times you watched.' },
 ] as const
 
 const levels = [

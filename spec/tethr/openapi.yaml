@@ -1890,6 +1890,35 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /v1/users/{username}/stats:
+    get:
+      operationId: getUserAllTime
+      summary: Someone's watching, added up for all time
+      description: The same as getting someone's year, across every dated play, for a profile that shows its year to you.
+      security:
+        - session: []
+        - bearer: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: All time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Year'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/following:
     get:
       operationId: listFollowing
@@ -2353,6 +2382,34 @@ paths:
       responses:
         '200':
           description: The year so far
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Year'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/stats:
+    get:
+      operationId: getAllTime
+      summary: All your watching, added up
+      description: The same summary as a year, across every dated play up to today, with totals for each year in `by_year` instead of days, `run.days` always 0 and no `busiest`.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - name: tz
+          in: query
+          description: An IANA time zone such as `Europe/London`. Left out, days run in UTC.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: All time
           content:
             application/json:
               schema:
@@ -4975,14 +5032,15 @@ components:
           type: integer
     Year:
       type: object
-      required: [year, through, plays, episodes, films, minutes, plays_without_length, new_shows, rewatched, days, hours, shows, film_plays, run, years]
+      required: [year, through, plays, episodes, films, minutes, plays_without_length, new_shows, rewatched, days, hours, shows, film_plays, run, years, by_year, genres, decades, countries, languages, networks, studios]
       properties:
         year:
           type: integer
+          description: '`0` for all time.'
         through:
           type: string
           format: date
-          description: The last day counted. Today for the current year, otherwise 31 December.
+          description: The last day counted. Today for the current year and for all time, otherwise 31 December.
         plays:
           type: integer
         episodes:
@@ -4997,13 +5055,13 @@ components:
           description: Plays with no known length, which add nothing to `minutes`.
         new_shows:
           type: integer
-          description: Shows you played for the first time this year.
+          description: Shows you played for the first time this year. Always 0 for all time.
         rewatched:
           type: integer
           description: Shows and films you went back to, with a play of an episode or film you'd already seen.
         days:
           type: array
-          description: One entry per day from 1 January to `through`.
+          description: One entry per day from 1 January to `through`. Empty for all time.
           items:
             $ref: '#/components/schemas/YearDay'
         hours:
@@ -5034,14 +5092,83 @@ components:
           description: Every year with a dated play, newest first.
           items:
             type: integer
+        by_year:
+          type: array
+          description: Plays and minutes for each year, oldest first. Only for all time, otherwise empty.
+          items:
+            $ref: '#/components/schemas/YearTotal'
+        genres:
+          type: array
+          description: Tethr's genres, from Wikidata, most minutes first. A title with several genres counts towards each.
+          items:
+            $ref: '#/components/schemas/StatsSlice'
+        decades:
+          type: array
+          description: The decade each title first came out, oldest first, with `key` such as `1990s`.
+          items:
+            $ref: '#/components/schemas/StatsSlice'
+        countries:
+          type: array
+          description: Countries of origin as ISO 3166 codes, from Wikidata, most minutes first.
+          items:
+            $ref: '#/components/schemas/StatsSlice'
+        languages:
+          type: array
+          description: Original languages as IETF tags, from Wikidata, most minutes first.
+          items:
+            $ref: '#/components/schemas/StatsSlice'
+        networks:
+          type: array
+          description: Networks and services, with `key` a Wikidata ID and `name` its label, most minutes first.
+          items:
+            $ref: '#/components/schemas/StatsSlice'
+        studios:
+          type: array
+          description: Studios, with `key` a Wikidata ID and `name` its label, most minutes first.
+          items:
+            $ref: '#/components/schemas/StatsSlice'
     YearDay:
       type: object
-      required: [plays, minutes]
+      required: [plays, minutes, titles]
       properties:
         plays:
           type: integer
         minutes:
           type: integer
+        titles:
+          type: array
+          description: Tethr IDs of the titles played that day, in the order they were first played. Each is in `shows` or `film_plays`.
+          items:
+            type: integer
+            format: int64
+    YearTotal:
+      type: object
+      required: [year, plays, minutes]
+      properties:
+        year:
+          type: integer
+        plays:
+          type: integer
+        minutes:
+          type: integer
+    StatsSlice:
+      type: object
+      required: [key, plays, minutes, titles]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        plays:
+          type: integer
+        minutes:
+          type: integer
+        titles:
+          type: array
+          description: Tethr IDs of the titles in it, most minutes first. Each is in `shows` or `film_plays`.
+          items:
+            type: integer
+            format: int64
     YearShow:
       type: object
       required: [show, episodes, minutes, new]
@@ -5054,7 +5181,7 @@ components:
           type: integer
         new:
           type: boolean
-          description: The first time you played this show was this year.
+          description: The first time you played this show was this year. Always false for all time.
     YearFilm:
       type: object
       required: [film, watched_at, precision, new, again]
@@ -5069,7 +5196,7 @@ components:
           enum: [time, day]
         new:
           type: boolean
-          description: The first time you played this film was this year.
+          description: The first time you played this film was this year. Always false for all time.
         again:
           type: boolean
           description: You'd played this film before.
