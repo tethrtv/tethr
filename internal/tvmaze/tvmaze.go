@@ -117,7 +117,7 @@ func (c *Client) Episodes(ctx context.Context, show int32) ([]Episode, error) {
 			}
 		}
 		// TVmaze fills airstamp with midday UTC when it only knows the day.
-		if e.AirTime != "" {
+		if e.AirTime != "" && e.AirStamp != "" {
 			if at, err := time.Parse(time.RFC3339, e.AirStamp); err == nil {
 				at = at.UTC()
 				ep.AirsAt = &at
