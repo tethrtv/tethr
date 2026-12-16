@@ -584,6 +584,14 @@ func TestUpNextEndpoints(t *testing.T) {
 	if rec := do(t, h, "GET", "/v1/years/3000", "", cookie); rec.Code != http.StatusNotFound {
 		t.Errorf("a year to come = %d", rec.Code)
 	}
+	if rec := do(t, h, "GET", "/v1/years/0", "", cookie); rec.Code != http.StatusNotFound {
+		t.Errorf("year 0 = %d", rec.Code)
+	}
+	var all Year
+	_ = json.Unmarshal(do(t, h, "GET", "/v1/stats?tz=Europe/London", "", cookie).Body.Bytes(), &all)
+	if all.Year != 0 || all.Plays != 1 || len(all.Days) != 0 || len(all.ByYear) != 1 || all.ByYear[0].Plays != 1 || all.Genres == nil {
+		t.Errorf("all time = %+v", all)
+	}
 
 	if rec := do(t, h, "GET", "/v1/popular", "", cookie); rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "[]" {
 		t.Errorf("popular with one household = %d %s", rec.Code, rec.Body)

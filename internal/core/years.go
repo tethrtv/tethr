@@ -5,6 +5,7 @@ import (
 	"context"
 	"math"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,6 +15,22 @@ import (
 type YearDay struct {
 	Plays   int
 	Minutes int
+	Titles  []int64
+}
+
+type Slice struct {
+	Key, Name string
+	Plays     int
+	Minutes   int
+	Titles    []int64
+}
+
+type Breakdowns struct {
+	Genres, Decades, Countries, Languages, Networks, Studios []Slice
+}
+
+type YearTotal struct {
+	Year, Plays, Minutes int
 }
 
 type YearShow struct {
@@ -63,25 +80,35 @@ type YearInReview struct {
 	First     *Entry
 	Latest    *Entry
 	Years     []int
+	ByYear    []YearTotal
+	Breakdowns
 }
+
+const AllTime = 0
 
 func Year(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, loc *time.Location, now time.Time) (YearInReview, error) {
 	return yearOf(ctx, db, profileID, year, loc, now, nil, false)
 }
 
 func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, loc *time.Location, now time.Time, skip map[int64]bool, kids bool) (YearInReview, error) {
+	all := year == AllTime
 	start := time.Date(year, 1, 1, 0, 0, 0, 0, loc)
 	end := time.Date(year+1, 1, 1, 0, 0, 0, 0, loc)
-	if year < 1900 || start.After(now) {
+	if all {
+		start, end = time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC), now.AddDate(0, 0, 1)
+	} else if year < 1900 || start.After(now) {
 		return YearInReview{}, ErrNotFound
 	}
 	first := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
 	through := time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC)
-	if now.Before(end) {
+	if all || now.Before(end) {
 		local := now.In(loc)
 		through = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
 	}
-	y := YearInReview{Year: year, Through: through, Days: make([]YearDay, int(through.Sub(first).Hours()/24)+1)}
+	y := YearInReview{Year: year, Through: through}
+	if !all {
+		y.Days = make([]YearDay, int(through.Sub(first).Hours()/24)+1)
+	}
 
 	q := store.New(db)
 	years, err := q.PlayYears(ctx, store.PlayYearsParams{ProfileID: profileID, Tz: loc.String()})
@@ -130,6 +157,8 @@ func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, lo
 	shows := map[int64]*YearShow{}
 	perDay := map[int]map[int64]int{}
 	again := map[int64]bool{}
+	byTitle := map[int64]*Slice{}
+	byYear := map[int]*YearTotal{}
 	for _, p := range plays {
 		local := p.WatchedAt.In(loc)
 		date := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
@@ -138,7 +167,11 @@ func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, lo
 			date = time.Date(utc.Year(), utc.Month(), utc.Day(), 0, 0, 0, 0, time.UTC)
 		}
 		day := int(date.Sub(first).Hours() / 24)
-		if day < 0 || day >= len(y.Days) {
+		if all {
+			if date.After(through) {
+				continue
+			}
+		} else if day < 0 || day >= len(y.Days) {
 			continue
 		}
 		title := c.titles[p.TitleID]
@@ -149,15 +182,36 @@ func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, lo
 		case title.RuntimeMinutes != nil:
 			minutes = int(*title.RuntimeMinutes)
 		}
-		isNew := !p.FirstSeen.Before(start)
+		isNew := !all && !p.FirstSeen.Before(start)
 		if minutes == 0 {
 			y.Unknown++
 		}
 
 		y.Plays++
 		y.Minutes += minutes
-		y.Days[day].Plays++
-		y.Days[day].Minutes += minutes
+		if all {
+			t := byYear[date.Year()]
+			if t == nil {
+				t = &YearTotal{Year: date.Year()}
+				byYear[date.Year()] = t
+			}
+			t.Plays++
+			t.Minutes += minutes
+		} else {
+			d := &y.Days[day]
+			d.Plays++
+			d.Minutes += minutes
+			if !slices.Contains(d.Titles, p.TitleID) {
+				d.Titles = append(d.Titles, p.TitleID)
+			}
+		}
+		t := byTitle[p.TitleID]
+		if t == nil {
+			t = &Slice{}
+			byTitle[p.TitleID] = t
+		}
+		t.Plays++
+		t.Minutes += minutes
 		if p.Precision == "time" {
 			y.Hours[local.Hour()]++
 		}
@@ -165,10 +219,12 @@ func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, lo
 			again[p.TitleID] = true
 			y.Rewatched++
 		}
-		if perDay[day] == nil {
-			perDay[day] = map[int64]int{}
+		if !all {
+			if perDay[day] == nil {
+				perDay[day] = map[int64]int{}
+			}
+			perDay[day][p.TitleID]++
 		}
-		perDay[day][p.TitleID]++
 
 		entry := &Entry{ID: p.ID, At: p.WatchedAt, Precision: p.Precision, Action: p.Action, Item: c.item(p.TitleID, nil, p.EpisodeID)}
 		if y.First == nil {
@@ -204,6 +260,13 @@ func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, lo
 	slices.SortFunc(y.Shows, func(a, b YearShow) int {
 		return cmp.Or(cmp.Compare(b.Episodes, a.Episodes), cmp.Compare(b.Minutes, a.Minutes), cmp.Compare(a.Show.Title.ID, b.Show.Title.ID))
 	})
+	for _, t := range byYear {
+		y.ByYear = append(y.ByYear, *t)
+	}
+	slices.SortFunc(y.ByYear, func(a, b YearTotal) int { return cmp.Compare(a.Year, b.Year) })
+	if y.Breakdowns, err = breakdowns(ctx, q, c, byTitle); err != nil {
+		return y, err
+	}
 
 	run := YearRun{}
 	for i, d := range y.Days {
@@ -238,4 +301,90 @@ func yearOf(ctx context.Context, db *pgxpool.Pool, profileID int64, year int, lo
 		y.Busiest = b
 	}
 	return y, nil
+}
+
+func breakdowns(ctx context.Context, q *store.Queries, c catalogue, byTitle map[int64]*Slice) (Breakdowns, error) {
+	var b Breakdowns
+	if len(byTitle) == 0 {
+		return b, nil
+	}
+	ids := make([]int64, 0, len(byTitle))
+	for id := range byTitle {
+		ids = append(ids, id)
+	}
+	facts, err := q.StatsFacts(ctx, ids)
+	if err != nil {
+		return b, err
+	}
+	var qids []string
+	for _, f := range facts {
+		qids = append(qids, f.Studios...)
+		qids = append(qids, f.Networks...)
+	}
+	names := map[string]string{}
+	if len(qids) > 0 {
+		labels, err := q.ClassLabels(ctx, qids)
+		if err != nil {
+			return b, err
+		}
+		for _, l := range labels {
+			names[l.Qid] = l.Label
+		}
+	}
+	type bucket map[string]*Slice
+	genres, decades, countries, languages, networks, studios := bucket{}, bucket{}, bucket{}, bucket{}, bucket{}, bucket{}
+	add := func(into bucket, key, name string, id int64) {
+		s := into[key]
+		if s == nil {
+			s = &Slice{Key: key, Name: name}
+			into[key] = s
+		}
+		t := byTitle[id]
+		s.Plays += t.Plays
+		s.Minutes += t.Minutes
+		s.Titles = append(s.Titles, id)
+	}
+	for _, f := range facts {
+		for _, g := range f.Genres {
+			add(genres, g, "", f.ID)
+		}
+		for _, k := range f.Countries {
+			add(countries, k, "", f.ID)
+		}
+		for _, l := range f.Languages {
+			add(languages, l, "", f.ID)
+		}
+		for _, qid := range f.Studios {
+			if name := names[qid]; name != "" {
+				add(studios, qid, name, f.ID)
+			}
+		}
+		for _, qid := range f.Networks {
+			if name := names[qid]; name != "" {
+				add(networks, qid, name, f.ID)
+			}
+		}
+		if year := c.titles[f.ID].Year; year != nil && *year >= 1870 {
+			add(decades, strconv.Itoa(int(*year)/10*10)+"s", "", f.ID)
+		}
+	}
+	ranked := func(from bucket) []Slice {
+		out := make([]Slice, 0, len(from))
+		for _, s := range from {
+			slices.SortFunc(s.Titles, func(a, b int64) int {
+				x, y := byTitle[a], byTitle[b]
+				return cmp.Or(cmp.Compare(y.Minutes, x.Minutes), cmp.Compare(y.Plays, x.Plays), cmp.Compare(a, b))
+			})
+			out = append(out, *s)
+		}
+		slices.SortFunc(out, func(a, b Slice) int {
+			return cmp.Or(cmp.Compare(b.Minutes, a.Minutes), cmp.Compare(b.Plays, a.Plays), cmp.Compare(a.Key, b.Key))
+		})
+		return out
+	}
+	b.Genres, b.Countries, b.Languages = ranked(genres), ranked(countries), ranked(languages)
+	b.Networks, b.Studios = ranked(networks), ranked(studios)
+	b.Decades = ranked(decades)
+	slices.SortFunc(b.Decades, func(a, b Slice) int { return cmp.Compare(a.Key, b.Key) })
+	return b, nil
 }

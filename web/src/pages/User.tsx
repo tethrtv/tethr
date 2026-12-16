@@ -105,7 +105,7 @@ export function YourProfile() {
       {!stranger && hidden > 0 && (
         <p className={own.foot}>
           {hidden === 4
-            ? 'Your recent plays, ratings, favourites and year are only shown to you.'
+            ? 'Your recent plays, ratings, favourites and stats are only shown to you.'
             : 'Some parts of your profile are only shown to you.'}{' '}
           <Link to="/account/$section" params={{ section: 'privacy' }}>
             Choose who sees what
@@ -154,7 +154,7 @@ function SharedLists({
 export function TheirYear({ username, year, profileID }: { username: string; year: number; profileID?: number }) {
   return (
     <div className={styles.page}>
-      <title>{`@${username} · ${year} · Tethr`}</title>
+      <title>{`@${username} · ${year || 'All time'} · Tethr`}</title>
       <p>
         <Link to="/@{$username}" params={{ username }} className={styles.textButton}>
           @{username}
@@ -235,7 +235,7 @@ export function Yours({
             History
           </Link>
           <Link to="/@{$username}/$year" params={{ ...params, year: String(year) }} {...mark('year')}>
-            {year}
+            Stats
           </Link>
         </nav>
         {note}

@@ -1020,6 +1020,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/{username}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Someone's watching, added up for all time
+         * @description The same as getting someone's year, across every dated play, for a profile that shows its year to you.
+         */
+        get: operations["getUserAllTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/following": {
         parameters: {
             query?: never;
@@ -1376,6 +1396,26 @@ export interface paths {
          * @description Everything you played in a calendar year, counted by day in the time zone you give. For the current year it runs up to today. Plays with no known date are left out, and plays known only to the day count towards that day but not towards any hour.
          */
         get: operations["getYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All your watching, added up
+         * @description The same summary as a year, across every dated play up to today, with totals for each year in `by_year` instead of days, `run.days` always 0 and no `busiest`.
+         */
+        get: operations["getAllTime"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2877,10 +2917,11 @@ export interface components {
             households: number;
         };
         Year: {
+            /** @description `0` for all time. */
             year: number;
             /**
              * Format: date
-             * @description The last day counted. Today for the current year, otherwise 31 December.
+             * @description The last day counted. Today for the current year and for all time, otherwise 31 December.
              */
             through: string;
             plays: number;
@@ -2890,11 +2931,11 @@ export interface components {
             minutes: number;
             /** @description Plays with no known length, which add nothing to `minutes`. */
             plays_without_length: number;
-            /** @description Shows you played for the first time this year. */
+            /** @description Shows you played for the first time this year. Always 0 for all time. */
             new_shows: number;
             /** @description Shows and films you went back to, with a play of an episode or film you'd already seen. */
             rewatched: number;
-            /** @description One entry per day from 1 January to `through`. */
+            /** @description One entry per day from 1 January to `through`. Empty for all time. */
             days: components["schemas"]["YearDay"][];
             /** @description Plays that started in each hour of the day, from midnight. */
             hours: number[];
@@ -2908,16 +2949,45 @@ export interface components {
             latest?: components["schemas"]["Watch"];
             /** @description Every year with a dated play, newest first. */
             years: number[];
+            /** @description Plays and minutes for each year, oldest first. Only for all time, otherwise empty. */
+            by_year: components["schemas"]["YearTotal"][];
+            /** @description Tethr's genres, from Wikidata, most minutes first. A title with several genres counts towards each. */
+            genres: components["schemas"]["StatsSlice"][];
+            /** @description The decade each title first came out, oldest first, with `key` such as `1990s`. */
+            decades: components["schemas"]["StatsSlice"][];
+            /** @description Countries of origin as ISO 3166 codes, from Wikidata, most minutes first. */
+            countries: components["schemas"]["StatsSlice"][];
+            /** @description Original languages as IETF tags, from Wikidata, most minutes first. */
+            languages: components["schemas"]["StatsSlice"][];
+            /** @description Networks and services, with `key` a Wikidata ID and `name` its label, most minutes first. */
+            networks: components["schemas"]["StatsSlice"][];
+            /** @description Studios, with `key` a Wikidata ID and `name` its label, most minutes first. */
+            studios: components["schemas"]["StatsSlice"][];
         };
         YearDay: {
             plays: number;
             minutes: number;
+            /** @description Tethr IDs of the titles played that day, in the order they were first played. Each is in `shows` or `film_plays`. */
+            titles: number[];
+        };
+        YearTotal: {
+            year: number;
+            plays: number;
+            minutes: number;
+        };
+        StatsSlice: {
+            key: string;
+            name?: string;
+            plays: number;
+            minutes: number;
+            /** @description Tethr IDs of the titles in it, most minutes first. Each is in `shows` or `film_plays`. */
+            titles: number[];
         };
         YearShow: {
             show: components["schemas"]["Title"];
             episodes: number;
             minutes: number;
-            /** @description The first time you played this show was this year. */
+            /** @description The first time you played this show was this year. Always false for all time. */
             new: boolean;
         };
         YearFilm: {
@@ -2926,7 +2996,7 @@ export interface components {
             watched_at: string;
             /** @enum {string} */
             precision: "time" | "day";
-            /** @description The first time you played this film was this year. */
+            /** @description The first time you played this film was this year. Always false for all time. */
             new: boolean;
             /** @description You'd played this film before. */
             again: boolean;
@@ -5322,6 +5392,34 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    getUserAllTime: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Year"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     listFollowing: {
         parameters: {
             query?: {
@@ -5864,6 +5962,34 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The year so far */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Year"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getAllTime: {
+        parameters: {
+            query?: {
+                /** @description An IANA time zone such as `Europe/London`. Left out, days run in UTC. */
+                tz?: string;
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All time */
             200: {
                 headers: {
                     [name: string]: unknown;
