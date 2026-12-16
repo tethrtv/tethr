@@ -20,6 +20,7 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/api"
+	"github.com/tethrtv/tethr/internal/calendar"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/hooks"
 	"github.com/tethrtv/tethr/internal/jobs"
@@ -444,12 +445,14 @@ func serve(log *slog.Logger) error {
 		return err
 	}
 	limits := limit.Standard(os.Getenv("CLIENT_IP_HEADER"))
+	apiURL := envOr("API_URL", "http://localhost:8080")
 	v1 := &api.Server{
 		DB:             db,
 		WebAuthn:       wa,
 		RequireInvite:  os.Getenv("SIGNUPS") == "invite",
 		Log:            log,
 		AppURL:         appURL,
+		APIURL:         apiURL,
 		AllowedOrigins: origins,
 		Limits:         limits,
 		Version:        version,
@@ -484,7 +487,6 @@ func serve(log *slog.Logger) error {
 	} else {
 		log.Warn("TMDB_TOKEN isn't set, so Up next won't fill in, the website shows no names or posters, and media servers can't log episodes of shows Tethr hasn't seen yet")
 	}
-	apiURL := envOr("API_URL", "http://localhost:8080")
 	if os.Getenv("API_URL") == "" && strings.HasPrefix(appURL, "https://") {
 		log.Warn("API_URL isn't set, so one-click unsubscribe in the weekly email points at localhost")
 	}
@@ -493,7 +495,7 @@ func serve(log *slog.Logger) error {
 	addr := ":" + envOr("PORT", "8080")
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           routes(v1.Handler(), &traktcompat.Server{DB: db, AppURL: appURL, Log: log, Limits: limits}, media, details),
+		Handler:           routes(v1.Handler(), &traktcompat.Server{DB: db, AppURL: appURL, Log: log, Limits: limits}, media, &calendar.Server{DB: db, AppURL: appURL, Log: log}, details),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -518,11 +520,12 @@ func serve(log *slog.Logger) error {
 	return nil
 }
 
-func routes(v1 http.Handler, trakt *traktcompat.Server, media *hooks.Server, details *meta.Server) http.Handler {
+func routes(v1 http.Handler, trakt *traktcompat.Server, media *hooks.Server, cal *calendar.Server, details *meta.Server) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/v1/", v1)
 	trakt.Routes(mux)
 	media.Routes(mux)
+	cal.Routes(mux)
 	if details != nil {
 		details.Routes(mux)
 	}

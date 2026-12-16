@@ -1293,11 +1293,51 @@ export interface paths {
         };
         /**
          * Episodes coming up for the shows you watch
-         * @description Every episode airing in the next 7 days for shows you've watched any of, whether you're caught up or not, and the next one after that for shows with nothing this week. Shows on your watchlist that you haven't started only appear for the first episode of a season. Specials, episodes you've already watched and hidden shows are left out. Air dates are the date TMDB gives, without a time. Soonest first.
+         * @description Every episode airing in the next 7 days for shows you've watched any of, whether you're caught up or not, and the next one after that for shows with nothing this week. Shows on your watchlist that you haven't started only appear for the first episode of a season. Specials, episodes you've already watched and hidden shows are left out. Tethr's own website also gets air dates and times, from TVmaze when it has the show and otherwise TMDB's date without a time, and episodes TVmaze lists that Tethr doesn't have yet, with a TVmaze ID instead of a Tethr one. Soonest first.
          */
         get: operations["getUpcoming"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The profile's private calendar link
+         * @description A link to subscribe to in any calendar app. It lists episodes of the shows on Upcoming from two weeks ago to three months ahead, at their air time when it's known and as all-day events otherwise. Anyone with the link can see those episodes, so keep it private. It's made the first time you ask and stays the same until it's reset.
+         */
+        get: operations["getCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calendar/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the calendar link
+         * @description Makes a new link and stops the old one working. Only Tethr's own website can do this.
+         */
+        post: operations["resetCalendar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2265,6 +2305,11 @@ export interface components {
              * @description Only sent to Tethr's own website. Apps get air dates from TMDB with their own key.
              */
             first_aired?: string;
+            /**
+             * Format: date-time
+             * @description When it first airs, if the time is known. Only sent to Tethr's own website.
+             */
+            airs_at?: string;
             order?: components["schemas"]["OrderNumber"];
         };
         /** @description The episode's season and number in the episode order the profile picked for the show, when they differ from aired order. */
@@ -2820,6 +2865,12 @@ export interface components {
             episode: components["schemas"]["Episode"];
             /** @description The show is on your watchlist and you haven't started it. */
             watchlist: boolean;
+        };
+        CalendarLink: {
+            /** @description The feed's address, for calendar apps that ask for a URL. */
+            url: string;
+            /** @description The same address with webcal://, which opens most calendar apps straight to subscribing. */
+            webcal: string;
         };
         PopularTitle: {
             item: components["schemas"]["Item"];
@@ -5716,6 +5767,57 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getCalendar: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarLink"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    resetCalendar: {
+        parameters: {
+            query?: {
+                /** @description With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for. */
+                profile_id?: components["parameters"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarLink"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };

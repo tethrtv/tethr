@@ -55,7 +55,7 @@ func (q *Queries) CreateHousehold(ctx context.Context, ownerAccountID int64) (Ho
 const createProfile = `-- name: CreateProfile :one
 INSERT INTO profiles (household_id, account_id, username, name, kind, position)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, household_id, account_id, uuid, username, name, kind, hue, private, paused, position, created_at, updated_at, in_popular, share_recent, share_ratings, share_favourites, share_year
+RETURNING id, household_id, account_id, uuid, username, name, kind, hue, private, paused, position, created_at, updated_at, in_popular, share_recent, share_ratings, share_favourites, share_year, calendar_token
 `
 
 type CreateProfileParams struct {
@@ -96,6 +96,7 @@ func (q *Queries) CreateProfile(ctx context.Context, arg CreateProfileParams) (P
 		&i.ShareRatings,
 		&i.ShareFavourites,
 		&i.ShareYear,
+		&i.CalendarToken,
 	)
 	return i, err
 }
@@ -130,7 +131,7 @@ func (q *Queries) HouseholdOfAccount(ctx context.Context, ownerAccountID int64) 
 }
 
 const householdProfile = `-- name: HouseholdProfile :one
-SELECT p.id, p.household_id, p.account_id, p.uuid, p.username, p.name, p.kind, p.hue, p.private, p.paused, p.position, p.created_at, p.updated_at, p.in_popular, p.share_recent, p.share_ratings, p.share_favourites, p.share_year
+SELECT p.id, p.household_id, p.account_id, p.uuid, p.username, p.name, p.kind, p.hue, p.private, p.paused, p.position, p.created_at, p.updated_at, p.in_popular, p.share_recent, p.share_ratings, p.share_favourites, p.share_year, p.calendar_token
 FROM profiles p
 JOIN households h ON h.id = p.household_id
 WHERE p.id = $1 AND h.owner_account_id = $2
@@ -163,6 +164,7 @@ func (q *Queries) HouseholdProfile(ctx context.Context, arg HouseholdProfilePara
 		&i.ShareRatings,
 		&i.ShareFavourites,
 		&i.ShareYear,
+		&i.CalendarToken,
 	)
 	return i, err
 }
@@ -179,7 +181,7 @@ func (q *Queries) NextProfilePosition(ctx context.Context, householdID int64) (i
 }
 
 const ownerProfile = `-- name: OwnerProfile :one
-SELECT p.id, p.household_id, p.account_id, p.uuid, p.username, p.name, p.kind, p.hue, p.private, p.paused, p.position, p.created_at, p.updated_at, p.in_popular, p.share_recent, p.share_ratings, p.share_favourites, p.share_year
+SELECT p.id, p.household_id, p.account_id, p.uuid, p.username, p.name, p.kind, p.hue, p.private, p.paused, p.position, p.created_at, p.updated_at, p.in_popular, p.share_recent, p.share_ratings, p.share_favourites, p.share_year, p.calendar_token
 FROM profiles p
 JOIN households h ON h.id = p.household_id
 WHERE h.owner_account_id = $1 AND p.kind = 'owner'
@@ -207,6 +209,7 @@ func (q *Queries) OwnerProfile(ctx context.Context, ownerAccountID int64) (Profi
 		&i.ShareRatings,
 		&i.ShareFavourites,
 		&i.ShareYear,
+		&i.CalendarToken,
 	)
 	return i, err
 }
@@ -223,7 +226,7 @@ SET name = coalesce($1, name),
     share_year = coalesce($8, share_year),
     updated_at = now()
 WHERE id = $9
-RETURNING id, household_id, account_id, uuid, username, name, kind, hue, private, paused, position, created_at, updated_at, in_popular, share_recent, share_ratings, share_favourites, share_year
+RETURNING id, household_id, account_id, uuid, username, name, kind, hue, private, paused, position, created_at, updated_at, in_popular, share_recent, share_ratings, share_favourites, share_year, calendar_token
 `
 
 type UpdateProfileParams struct {
@@ -270,6 +273,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (P
 		&i.ShareRatings,
 		&i.ShareFavourites,
 		&i.ShareYear,
+		&i.CalendarToken,
 	)
 	return i, err
 }

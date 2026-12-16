@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { api, type Me, problemMessage } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../components/Button'
+import { CalendarSection } from '../components/CalendarLink'
 import { Field } from '../components/Field'
 import { Made } from '../components/Mark'
 import { useWatching } from '../components/Shell'
@@ -29,6 +30,7 @@ const sections = [
   { key: 'import', label: 'Import and export' },
   { key: 'apps', label: 'Connected apps' },
   { key: 'email', label: 'Weekly email' },
+  { key: 'calendar', label: 'Calendar' },
   { key: 'signing-in', label: 'Signing in' },
   { key: 'delete', label: 'Delete the account' },
 ] as const
@@ -40,7 +42,7 @@ export const isAccountSection = (s: string): s is AccountSection => sections.som
 const groups: AccountSection[][] = [
   ['household', 'privacy'],
   ['import', 'apps'],
-  ['email', 'signing-in', 'delete'],
+  ['email', 'calendar', 'signing-in', 'delete'],
 ]
 
 export function Home({ section }: { section?: AccountSection }) {
@@ -117,6 +119,7 @@ export function Home({ section }: { section?: AccountSection }) {
         {shown === 'privacy' && <ProfilePrivacy profile={profile} />}
         {shown === 'apps' && <ConnectedApps />}
         {shown === 'email' && <WeeklyEmail me={me} />}
+        {shown === 'calendar' && <CalendarSection profileID={profile.id} />}
         {shown === 'signing-in' && <SigningIn />}
         {shown === 'delete' && <DeleteAccount me={me} />}
       </div>

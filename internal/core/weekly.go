@@ -89,7 +89,7 @@ func WeekAhead(ctx context.Context, db *pgxpool.Pool, profileID int64, now time.
 		return w, err
 	}
 	for _, e := range entries {
-		if e.Episode.FirstAired.Before(w.From) || !e.Episode.FirstAired.Before(end) {
+		if e.Episode.Date.Before(w.From) || !e.Episode.Date.Before(end) {
 			continue
 		}
 		if e.Watchlist {

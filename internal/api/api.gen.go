@@ -2430,6 +2430,15 @@ type BusiestDay struct {
 	Plays     int                `json:"plays"`
 }
 
+// CalendarLink defines model for CalendarLink.
+type CalendarLink struct {
+	// Url The feed's address, for calendar apps that ask for a URL.
+	Url string `json:"url"`
+
+	// Webcal The same address with webcal://, which opens most calendar apps straight to subscribing.
+	Webcal string `json:"webcal"`
+}
+
 // ComingSeason The next season, once one is announced.
 type ComingSeason struct {
 	// FirstAired Only sent to Tethr's own website.
@@ -2555,6 +2564,9 @@ type EmailLinkRequest struct {
 
 // Episode defines model for Episode.
 type Episode struct {
+	// AirsAt When it first airs, if the time is known. Only sent to Tethr's own website.
+	AirsAt *time.Time `json:"airs_at,omitempty"`
+
 	// FirstAired Only sent to Tethr's own website. Apps get air dates from TMDB with their own key.
 	FirstAired *openapi_types.Date `json:"first_aired,omitempty"`
 
@@ -4137,6 +4149,18 @@ type CopyAutoListParams struct {
 	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
 }
 
+// GetCalendarParams defines parameters for GetCalendar.
+type GetCalendarParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
+// ResetCalendarParams defines parameters for ResetCalendar.
+type ResetCalendarParams struct {
+	// ProfileId With a session, which profile in the household to use. Left out, it's the owner's. Ignored with an access token, which always uses the profile it was granted for.
+	ProfileId *ProfileId `form:"profile_id,omitempty" json:"profile_id,omitempty"`
+}
+
 // SearchCompaniesParams defines parameters for SearchCompanies.
 type SearchCompaniesParams struct {
 	Q string `form:"q" json:"q"`
@@ -4982,6 +5006,12 @@ type ServerInterface interface {
 	// CopyAutoList Keep a copy as a list of your own
 	// (POST /v1/auto-lists/{kind}/copy)
 	CopyAutoList(w http.ResponseWriter, r *http.Request, kind AutoListKind, params CopyAutoListParams)
+	// GetCalendar The profile's private calendar link
+	// (GET /v1/calendar)
+	GetCalendar(w http.ResponseWriter, r *http.Request, params GetCalendarParams)
+	// ResetCalendar Replace the calendar link
+	// (POST /v1/calendar/reset)
+	ResetCalendar(w http.ResponseWriter, r *http.Request, params ResetCalendarParams)
 	// SearchCompanies Find a studio or network
 	// (GET /v1/companies)
 	SearchCompanies(w http.ResponseWriter, r *http.Request, params SearchCompaniesParams)
@@ -5806,6 +5836,72 @@ func (siw *ServerInterfaceWrapper) CopyAutoList(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CopyAutoList(w, r, kind, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCalendar operation middleware
+func (siw *ServerInterfaceWrapper) GetCalendar(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCalendarParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCalendar(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetCalendar operation middleware
+func (siw *ServerInterfaceWrapper) ResetCalendar(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResetCalendarParams
+
+	// ------------- Optional query parameter "profile_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "profile_id", r.URL.Query(), &params.ProfileId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "profile_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetCalendar(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10392,6 +10488,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/up-next/lists/{id}", wrapper.RemoveListFromUpNext)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/up-next/lists/{id}", wrapper.AddListToUpNext)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/upcoming", wrapper.GetUpcoming)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/calendar", wrapper.GetCalendar)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/calendar/reset", wrapper.ResetCalendar)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/popular", wrapper.GetPopular)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/years/{year}", wrapper.GetYear)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/titles/{id}", wrapper.GetTitle)
@@ -11363,6 +11461,120 @@ func (response CopyAutoList422JSONResponse) VisitCopyAutoListResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCalendarRequestObject struct {
+	Params GetCalendarParams
+}
+
+type GetCalendarResponseObject interface {
+	VisitGetCalendarResponse(w http.ResponseWriter) error
+}
+
+type GetCalendar200JSONResponse CalendarLink
+
+func (response GetCalendar200JSONResponse) VisitGetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCalendar401JSONResponse struct{ ProblemJSONResponse }
+
+func (response GetCalendar401JSONResponse) VisitGetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCalendar404JSONResponse Problem
+
+func (response GetCalendar404JSONResponse) VisitGetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetCalendarRequestObject struct {
+	Params ResetCalendarParams
+}
+
+type ResetCalendarResponseObject interface {
+	VisitResetCalendarResponse(w http.ResponseWriter) error
+}
+
+type ResetCalendar200JSONResponse CalendarLink
+
+func (response ResetCalendar200JSONResponse) VisitResetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetCalendar401JSONResponse struct{ ProblemJSONResponse }
+
+func (response ResetCalendar401JSONResponse) VisitResetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetCalendar403JSONResponse Problem
+
+func (response ResetCalendar403JSONResponse) VisitResetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetCalendar404JSONResponse Problem
+
+func (response ResetCalendar404JSONResponse) VisitResetCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -17426,6 +17638,12 @@ type StrictServerInterface interface {
 	// CopyAutoList Keep a copy as a list of your own
 	// (POST /v1/auto-lists/{kind}/copy)
 	CopyAutoList(ctx context.Context, request CopyAutoListRequestObject) (CopyAutoListResponseObject, error)
+	// GetCalendar The profile's private calendar link
+	// (GET /v1/calendar)
+	GetCalendar(ctx context.Context, request GetCalendarRequestObject) (GetCalendarResponseObject, error)
+	// ResetCalendar Replace the calendar link
+	// (POST /v1/calendar/reset)
+	ResetCalendar(ctx context.Context, request ResetCalendarRequestObject) (ResetCalendarResponseObject, error)
 	// SearchCompanies Find a studio or network
 	// (GET /v1/companies)
 	SearchCompanies(ctx context.Context, request SearchCompaniesRequestObject) (SearchCompaniesResponseObject, error)
@@ -18286,6 +18504,58 @@ func (sh *strictHandler) CopyAutoList(w http.ResponseWriter, r *http.Request, ki
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CopyAutoListResponseObject); ok {
 		if err := validResponse.VisitCopyAutoListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCalendar operation middleware
+func (sh *strictHandler) GetCalendar(w http.ResponseWriter, r *http.Request, params GetCalendarParams) {
+	var request GetCalendarRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCalendar(ctx, request.(GetCalendarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCalendar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCalendarResponseObject); ok {
+		if err := validResponse.VisitGetCalendarResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetCalendar operation middleware
+func (sh *strictHandler) ResetCalendar(w http.ResponseWriter, r *http.Request, params ResetCalendarParams) {
+	var request ResetCalendarRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetCalendar(ctx, request.(ResetCalendarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetCalendar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetCalendarResponseObject); ok {
+		if err := validResponse.VisitResetCalendarResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
