@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { api, problemMessage } from '../api/client'
 import type { components } from '../api/schema'
+import { AddToCalendar } from '../components/CalendarLink'
 import { Cover } from '../components/Cover'
 import { ListCover } from '../components/ListCover'
 import { useWatching } from '../components/Shell'
@@ -118,14 +119,29 @@ function dayName(days: number, day: string) {
   return 'Later'
 }
 
+function localDay(e: Upcoming['episode']) {
+  if (!e.airs_at) return e.first_aired ?? ''
+  const d = new Date(e.airs_at)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function airTime(e: Upcoming['episode']) {
+  return e.airs_at ? new Date(e.airs_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''
+}
+
 function ComingUp({ profileID }: { profileID: number }) {
   const upcoming = useQuery({
     queryKey: ['upcoming', profileID],
     queryFn: async () => (await api.GET('/v1/upcoming', { params: { query: { profile_id: profileID } } })).data ?? [],
   })
   const groups: { label: string; items: Upcoming[] }[] = []
-  for (const u of upcoming.data ?? []) {
-    const day = u.episode.first_aired ?? ''
+  const sorted = [...(upcoming.data ?? [])].sort((a, b) =>
+    (a.episode.airs_at ?? `${a.episode.first_aired}T23:59:59Z`).localeCompare(
+      b.episode.airs_at ?? `${b.episode.first_aired}T23:59:59Z`,
+    ),
+  )
+  for (const u of sorted) {
+    const day = localDay(u.episode)
     if (airsIn(day) < 0) continue
     const label = dayName(airsIn(day), day)
     const last = groups[groups.length - 1]
@@ -136,7 +152,10 @@ function ComingUp({ profileID }: { profileID: number }) {
 
   return (
     <section>
-      <h2 className={styles.sectionTitle}>Coming up</h2>
+      <div className={styles.comingHead}>
+        <h2 className={styles.sectionTitle}>Coming up</h2>
+        <AddToCalendar profileID={profileID} />
+      </div>
       <div className={styles.diary}>
         {groups.map((g) => (
           <section key={g.label}>
@@ -146,7 +165,11 @@ function ComingUp({ profileID }: { profileID: number }) {
             </h3>
             <ol className={styles.plainList}>
               {g.items.map((u) => (
-                <Coming key={u.episode.ids.tethr} entry={u} later={g.label === 'Later'} />
+                <Coming
+                  key={`${u.show.ids.tethr}-${u.episode.season}-${u.episode.number}`}
+                  entry={u}
+                  later={g.label === 'Later'}
+                />
               ))}
             </ol>
           </section>
@@ -160,7 +183,7 @@ function Coming({ entry: u, later }: { entry: Upcoming; later: boolean }) {
   const tmdb = u.show.ids.tmdb
   const [ref, near] = useNear<HTMLLIElement>()
   const show = useDetails('show', tmdb, near)
-  const episode = useEpisode(tmdb, u.episode.season, u.episode.number, near)
+  const episode = useEpisode(u.episode.ids.tethr ? tmdb : undefined, u.episode.season, u.episode.number, near)
   const numbered = u.episode.order ?? u.episode
   const name = show?.name ?? u.show.name ?? 'Untitled show'
   const news = u.episode.number === 1 ? (u.episode.season === 1 ? 'New show' : 'New season') : ''
@@ -178,7 +201,8 @@ function Coming({ entry: u, later }: { entry: Upcoming; later: boolean }) {
         </span>
       </span>
       <span className={styles.comingMeta}>
-        {later && u.episode.first_aired && <span className={styles.code}>{date(u.episode.first_aired)}</span>}
+        {later && localDay(u.episode) && <span className={styles.code}>{date(localDay(u.episode))}</span>}
+        {u.episode.airs_at && <span className={styles.code}>{airTime(u.episode)}</span>}
         {note && <span className={styles.faint}>{note.charAt(0).toUpperCase() + note.slice(1)}</span>}
       </span>
     </li>

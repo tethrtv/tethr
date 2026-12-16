@@ -53,3 +53,16 @@ DELETE FROM tvmaze_episodes WHERE show_id = sqlc.arg(show_id) OR id = ANY(sqlc.a
 
 -- name: AddTVmazeEpisodes :copyfrom
 INSERT INTO tvmaze_episodes (id, show_id, season, number, kind, airdate, airs_at, runtime_minutes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: TVmazeAirings :many
+WITH linked AS (
+    SELECT DISTINCT ON (e.title_id) e.title_id, e.value::int AS tvmaze_id
+    FROM external_ids e
+    WHERE e.provider = 'tvmaze' AND e.title_id = ANY(sqlc.arg(show_ids)::bigint[]) AND e.value ~ '^[0-9]{1,9}$'
+    ORDER BY e.title_id, e.source = 'wikidata' DESC, e.value::int
+)
+SELECT l.title_id, m.id, m.season, m.number::int AS number, m.airdate, m.airs_at, m.runtime_minutes
+FROM linked l
+JOIN tvmaze_episodes m ON m.show_id = l.tvmaze_id
+WHERE m.number IS NOT NULL AND m.kind = 'regular'
+ORDER BY l.title_id, m.season, m.number;

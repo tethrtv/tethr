@@ -175,7 +175,7 @@ func (w Weekly) message(ctx context.Context, r store.WeeklyRecipientsRow, week c
 		last := i
 		for last+1 < len(week.Episodes) {
 			next, prev := week.Episodes[last+1], week.Episodes[last]
-			if next.Show.Title.ID != e.Show.Title.ID || !next.Episode.FirstAired.Equal(*e.Episode.FirstAired) || next.Episode.Season != prev.Episode.Season || next.Episode.Number != prev.Episode.Number+1 {
+			if next.Show.Title.ID != e.Show.Title.ID || !next.Episode.Date.Equal(*e.Episode.Date) || next.Episode.Season != prev.Episode.Season || next.Episode.Number != prev.Episode.Number+1 {
 				break
 			}
 			last++
@@ -189,10 +189,12 @@ func (w Weekly) message(ctx context.Context, r store.WeeklyRecipientsRow, week c
 		if last > i {
 			end := week.Episodes[last].Episode
 			row.Detail += fmt.Sprintf(" to S%dE%d", end.Season, end.Number)
-		} else if n := art.episodeName(ctx, e.Show, e.Episode); n != "" {
-			row.Detail += ", " + n
+		} else if e.Episode.ID != 0 {
+			if n := art.episodeName(ctx, e.Show, e.Episode.OrderedEpisode); n != "" {
+				row.Detail += ", " + n
+			}
 		}
-		name := e.Episode.FirstAired.Format("Monday")
+		name := e.Episode.Date.Format("Monday")
 		if n := len(d.Days); n == 0 || d.Days[n-1].Day != name {
 			d.Days = append(d.Days, weeklyDay{Day: name})
 		}
@@ -201,9 +203,9 @@ func (w Weekly) message(ctx context.Context, r store.WeeklyRecipientsRow, week c
 	}
 	for _, e := range week.Premieres {
 		if row, ok := w.row(ctx, e.Show, art); ok {
-			row.Detail = "Starts " + e.Episode.FirstAired.Format("Monday")
+			row.Detail = "Starts " + e.Episode.Date.Format("Monday")
 			if e.Episode.Season > 1 {
-				row.Detail = fmt.Sprintf("Season %d starts %s", e.Episode.Season, e.Episode.FirstAired.Format("Monday"))
+				row.Detail = fmt.Sprintf("Season %d starts %s", e.Episode.Season, e.Episode.Date.Format("Monday"))
 			}
 			d.Premieres = append(d.Premieres, row)
 		}

@@ -65,7 +65,7 @@ func (q *Queries) ListIDBySlug(ctx context.Context, arg ListIDBySlugParams) (int
 }
 
 const profileByOldUsername = `-- name: ProfileByOldUsername :one
-SELECT p.id, p.household_id, p.account_id, p.uuid, p.username, p.name, p.kind, p.hue, p.private, p.paused, p.position, p.created_at, p.updated_at, p.in_popular, p.share_recent, p.share_ratings, p.share_favourites, p.share_year FROM profiles p
+SELECT p.id, p.household_id, p.account_id, p.uuid, p.username, p.name, p.kind, p.hue, p.private, p.paused, p.position, p.created_at, p.updated_at, p.in_popular, p.share_recent, p.share_ratings, p.share_favourites, p.share_year, p.calendar_token FROM profiles p
 JOIN old_usernames o ON o.profile_id = p.id
 WHERE o.username = lower($1)
 `
@@ -92,6 +92,7 @@ func (q *Queries) ProfileByOldUsername(ctx context.Context, lower string) (Profi
 		&i.ShareRatings,
 		&i.ShareFavourites,
 		&i.ShareYear,
+		&i.CalendarToken,
 	)
 	return i, err
 }

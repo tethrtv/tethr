@@ -1,0 +1,62 @@
+.subscribe {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.field {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 0 6px;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: inherit;
+  outline: none;
+}
+
+.field input:focus {
+  background: var(--hl-soft);
+}
+
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.app {
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.note {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+
+.note a {
+  color: inherit;
+}
+
+.reset {
+  font-size: 0.9375rem;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 560;
+  font-size: 0.9375rem;
+}

@@ -2243,7 +2243,7 @@ paths:
     get:
       operationId: getUpcoming
       summary: Episodes coming up for the shows you watch
-      description: Every episode airing in the next 7 days for shows you've watched any of, whether you're caught up or not, and the next one after that for shows with nothing this week. Shows on your watchlist that you haven't started only appear for the first episode of a season. Specials, episodes you've already watched and hidden shows are left out. Air dates are the date TMDB gives, without a time. Soonest first.
+      description: Every episode airing in the next 7 days for shows you've watched any of, whether you're caught up or not, and the next one after that for shows with nothing this week. Shows on your watchlist that you haven't started only appear for the first episode of a season. Specials, episodes you've already watched and hidden shows are left out. Tethr's own website also gets air dates and times, from TVmaze when it has the show and otherwise TMDB's date without a time, and episodes TVmaze lists that Tethr doesn't have yet, with a TVmaze ID instead of a Tethr one. Soonest first.
       security:
         - session: []
         - bearer: []
@@ -2259,6 +2259,49 @@ paths:
                 items:
                   $ref: '#/components/schemas/UpcomingEntry'
         '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/calendar:
+    get:
+      operationId: getCalendar
+      summary: The profile's private calendar link
+      description: A link to subscribe to in any calendar app. It lists episodes of the shows on Upcoming from two weeks ago to three months ahead, at their air time when it's known and as all-day events otherwise. Anyone with the link can see those episodes, so keep it private. It's made the first time you ask and stays the same until it's reset.
+      security:
+        - session: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarLink'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/calendar/reset:
+    post:
+      operationId: resetCalendar
+      summary: Replace the calendar link
+      description: Makes a new link and stops the old one working. Only Tethr's own website can do this.
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: The new link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarLink'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
@@ -4020,6 +4063,10 @@ components:
           type: string
           format: date
           description: Only sent to Tethr's own website. Apps get air dates from TMDB with their own key.
+        airs_at:
+          type: string
+          format: date-time
+          description: When it first airs, if the time is known. Only sent to Tethr's own website.
         order:
           $ref: '#/components/schemas/OrderNumber'
     OrderNumber:
@@ -4908,6 +4955,16 @@ components:
         watchlist:
           type: boolean
           description: The show is on your watchlist and you haven't started it.
+    CalendarLink:
+      type: object
+      required: [url, webcal]
+      properties:
+        url:
+          type: string
+          description: The feed's address, for calendar apps that ask for a URL.
+        webcal:
+          type: string
+          description: The same address with webcal://, which opens most calendar apps straight to subscribing.
     PopularTitle:
       type: object
       required: [item, households]

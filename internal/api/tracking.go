@@ -387,6 +387,24 @@ func toRefs(refs []core.Ref) []ItemRef {
 	return out
 }
 
+func toAiring(ctx context.Context, a core.Airing) Episode {
+	e := toEpisode(ctx, a.OrderedEpisode)
+	if a.ID == 0 {
+		e.Ids.Tethr = nil
+	}
+	if a.TVmazeID != 0 {
+		id := int(a.TVmazeID)
+		e.Ids.Tvmaze = &id
+	}
+	if ownSite(ctx) {
+		if a.Date != nil {
+			e.FirstAired = &openapi_types.Date{Time: *a.Date}
+		}
+		e.AirsAt = a.At
+	}
+	return e
+}
+
 func ownSite(ctx context.Context) bool {
 	_, app := ctx.Value(bearerKey).(string)
 	site, _ := ctx.Value(fetchSiteKey).(string)
@@ -489,8 +507,12 @@ func (s *Server) GetUpcoming(ctx context.Context, req GetUpcomingRequestObject) 
 		return nil, err
 	}
 	out := make(GetUpcoming200JSONResponse, 0, len(entries))
+	site := ownSite(ctx)
 	for _, e := range entries {
-		out = append(out, UpcomingEntry{Show: toItem(ctx, e.Show).Title, Episode: toEpisode(ctx, e.Episode), Watchlist: e.Watchlist})
+		if e.Episode.ID == 0 && !site {
+			continue
+		}
+		out = append(out, UpcomingEntry{Show: toItem(ctx, e.Show).Title, Episode: toAiring(ctx, e.Episode), Watchlist: e.Watchlist})
 	}
 	return out, nil
 }

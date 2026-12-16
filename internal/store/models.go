@@ -377,6 +377,7 @@ type Profile struct {
 	ShareRatings    string
 	ShareFavourites string
 	ShareYear       string
+	CalendarToken   *string
 }
 
 type ProfileFollow struct {

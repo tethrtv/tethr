@@ -174,3 +174,55 @@ func (q *Queries) SaveTVmazeShow(ctx context.Context, arg SaveTVmazeShowParams) 
 	_, err := q.db.Exec(ctx, saveTVmazeShow, arg.ID, arg.Updated)
 	return err
 }
+
+const tVmazeAirings = `-- name: TVmazeAirings :many
+WITH linked AS (
+    SELECT DISTINCT ON (e.title_id) e.title_id, e.value::int AS tvmaze_id
+    FROM external_ids e
+    WHERE e.provider = 'tvmaze' AND e.title_id = ANY($1::bigint[]) AND e.value ~ '^[0-9]{1,9}$'
+    ORDER BY e.title_id, e.source = 'wikidata' DESC, e.value::int
+)
+SELECT l.title_id, m.id, m.season, m.number::int AS number, m.airdate, m.airs_at, m.runtime_minutes
+FROM linked l
+JOIN tvmaze_episodes m ON m.show_id = l.tvmaze_id
+WHERE m.number IS NOT NULL AND m.kind = 'regular'
+ORDER BY l.title_id, m.season, m.number
+`
+
+type TVmazeAiringsRow struct {
+	TitleID        int64
+	ID             int32
+	Season         int32
+	Number         int32
+	Airdate        *time.Time
+	AirsAt         *time.Time
+	RuntimeMinutes *int32
+}
+
+func (q *Queries) TVmazeAirings(ctx context.Context, showIds []int64) ([]TVmazeAiringsRow, error) {
+	rows, err := q.db.Query(ctx, tVmazeAirings, showIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TVmazeAiringsRow
+	for rows.Next() {
+		var i TVmazeAiringsRow
+		if err := rows.Scan(
+			&i.TitleID,
+			&i.ID,
+			&i.Season,
+			&i.Number,
+			&i.Airdate,
+			&i.AirsAt,
+			&i.RuntimeMinutes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -36,6 +36,7 @@ type Server struct {
 	Mail           Mailer
 	Log            *slog.Logger
 	AppURL         string
+	APIURL         string
 	AllowedOrigins []string
 	Cookie         CookieConfig
 	Limits         *limit.Limits
