@@ -85,7 +85,7 @@ SELECT * FROM seasons WHERE show_id = $1 ORDER BY season_number;
 SELECT * FROM seasons WHERE id = ANY(@ids::bigint[]);
 
 -- name: ShowEpisodes :many
-SELECT * FROM episodes WHERE show_id = $1 FOR UPDATE;
+SELECT * FROM episodes WHERE show_id = $1 FOR NO KEY UPDATE;
 
 -- name: ReleaseEpisodeIDs :exec
 UPDATE episodes SET tmdb_episode_id = NULL

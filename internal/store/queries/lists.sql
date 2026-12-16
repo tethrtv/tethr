@@ -48,7 +48,7 @@ WHERE l.kind = 'custom'
 ORDER BY l.profile_id <> sqlc.arg(viewer)::bigint, o.position, lower(l.name), l.id;
 
 -- name: ProfileByUsername :one
-SELECT * FROM profiles WHERE username = lower($1);
+SELECT * FROM profiles WHERE lower(username) = lower($1);
 
 -- name: HouseholdOf :many
 SELECT p.id FROM profiles p

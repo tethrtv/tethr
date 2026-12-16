@@ -27,7 +27,7 @@ WHERE i.code = $1;
 SELECT h.owner_account_id
 FROM profiles p
 JOIN households h ON h.id = p.household_id
-WHERE p.username = lower($1);
+WHERE lower(p.username) = lower($1);
 
 -- name: SwitchOn :one
 SELECT EXISTS (SELECT 1 FROM switches WHERE name = $1);

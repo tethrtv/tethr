@@ -2031,7 +2031,7 @@ func (q *Queries) SetTitleTMDBFromWikidata(ctx context.Context, arg SetTitleTMDB
 }
 
 const showEpisodes = `-- name: ShowEpisodes :many
-SELECT id, show_id, season_number, episode_number, tmdb_episode_id, created_at, first_aired, removed_at FROM episodes WHERE show_id = $1 FOR UPDATE
+SELECT id, show_id, season_number, episode_number, tmdb_episode_id, created_at, first_aired, removed_at FROM episodes WHERE show_id = $1 FOR NO KEY UPDATE
 `
 
 func (q *Queries) ShowEpisodes(ctx context.Context, showID int64) ([]Episode, error) {

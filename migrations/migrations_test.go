@@ -266,3 +266,31 @@ func TestFeedStartsAtTheSnapshot(t *testing.T) {
 		_ = db.Close()
 	}
 }
+
+func TestForeignKeysAreIndexed(t *testing.T) {
+	db := dbtest.New(t)
+	rows, err := db.Query(context.Background(), `
+		SELECT c.conrelid::regclass::text || '.' || a.attname
+		FROM pg_constraint c
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+		WHERE c.contype = 'f' AND NOT EXISTS (
+			SELECT 1 FROM pg_index i
+			WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]
+			  AND (i.indpred IS NULL OR pg_get_expr(i.indpred, i.indrelid) = '(' || quote_ident(a.attname) || ' IS NOT NULL)')
+		)
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var column string
+		if err := rows.Scan(&column); err != nil {
+			t.Fatal(err)
+		}
+		t.Errorf("%s has no index, so deleting what it points at scans the table", column)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+}
