@@ -98,6 +98,34 @@ fi
 chmod 755 /usr/local/bin/tethr-backup
 echo '30 3 * * * deploy /usr/local/bin/tethr-backup 2>&1 | logger -t tethr-backup' > /etc/cron.d/tethr-backup
 
+case $env in
+  staging) app=tethr-tethr-staging-1 ;;
+  production) app=tethr-tethr-1 ;;
+esac
+{ printf '#!/bin/sh\napp=%s\n' "$app"; cat <<'SCRIPT'; } > /usr/local/bin/tethr-check
+set -u
+key=$(sed -n 's/^HEALTHCHECKS_PING_KEY=//p' /srv/tethr/.env | tail -1 | tr -d "\"' \r")
+[ -n "$key" ] || exit 0
+running() { [ "$(timeout 20 docker inspect -f '{{.State.Status}}' "$1" 2>/dev/null)" = running ]; }
+problems=
+used=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+[ "$used" -le 85 ] || problems="$problems disk is $used% full;"
+timeout 20 docker exec tethr-postgres-1 pg_isready -q -U postgres || problems="$problems postgres isn't answering;"
+running "$app" || problems="$problems $app isn't running;"
+running tethr-cloudflared-1 || problems="$problems the tunnel isn't running;"
+errors=$(timeout 30 docker logs --since 15m "$app" 2>&1 | grep -c '"level":"ERROR"')
+[ "$errors" -lt 20 ] || problems="$problems $errors errors in the last 15 minutes;"
+# The key stays out of curl's arguments, where anyone on the box could read it.
+if [ -n "$problems" ]; then
+  printf 'url = "https://hc-ping.com/%s/server/fail?create=1"\n' "$key" | curl -fsS -m 10 --retry 3 -K - --data-binary "$problems" >/dev/null
+  echo "$problems" >&2
+else
+  printf 'url = "https://hc-ping.com/%s/server?create=1"\n' "$key" | curl -fsS -m 10 --retry 3 -K - >/dev/null
+fi
+SCRIPT
+chmod 755 /usr/local/bin/tethr-check
+echo '*/15 * * * * deploy /usr/local/bin/tethr-check 2>&1 | logger -t tethr-check' > /etc/cron.d/tethr-check
+
 ufw allow OpenSSH
 ufw --force enable
 
