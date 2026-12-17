@@ -69,7 +69,7 @@ func (w Weekly) send(ctx context.Context, now time.Time) error {
 	}
 	art := &decor{tmdb: w.TMDB, titles: map[string]tmdb.Title{}, seasons: map[string]tmdb.Season{}, log: w.Log}
 	var failed []error
-	inARow := 0
+	inARow, unbuilt := 0, 0
 	for _, r := range due {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -95,15 +95,19 @@ func (w Weekly) send(ctx context.Context, now time.Time) error {
 			if ctx.Err() != nil {
 				return w.release(r, ctx.Err())
 			}
-			w.Log.Error("building a weekly email", "account", r.AccountID, "err", err)
+			failed = append(failed, w.release(r, fmt.Errorf("account %d: %w", r.AccountID, err)))
+			if unbuilt++; unbuilt == failuresInARow {
+				return errors.Join(failed...)
+			}
 			continue
 		}
+		unbuilt = 0
 		if week.Empty() {
 			continue
 		}
 		m, ok, err := w.message(ctx, r, week, art)
 		if err != nil {
-			w.Log.Error("writing a weekly email", "account", r.AccountID, "err", err)
+			failed = append(failed, w.release(r, fmt.Errorf("account %d: %w", r.AccountID, err)))
 			continue
 		}
 		if !ok {
