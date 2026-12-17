@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/store"
@@ -19,6 +21,7 @@ type Titles struct {
 	DB       *pgxpool.Pool
 	Wikidata *wikidata.Client
 	Log      *slog.Logger
+	Ping     *healthcheck.Pinger
 }
 
 func (j Titles) Run(ctx context.Context) {
@@ -27,10 +30,13 @@ func (j Titles) Run(ctx context.Context) {
 	for {
 		switch err := j.Refresh(ctx); {
 		case err == nil || ctx.Err() != nil:
+			j.Ping.ReportAfter(ctx, "wikidata-titles", nil, 3)
 		case errors.Is(err, wikidata.ErrBusy):
 			j.Log.Warn("wikidata is busy, trying again later", "err", err)
+			j.Ping.Busy(ctx, "wikidata-titles", err)
 		default:
 			j.Log.Error("looking up titles on wikidata", "err", err)
+			j.Ping.ReportAfter(ctx, "wikidata-titles", err, 3)
 		}
 		select {
 		case <-ctx.Done():

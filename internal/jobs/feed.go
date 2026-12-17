@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/wikidata"
@@ -15,6 +17,7 @@ type Feed struct {
 	DB       *pgxpool.Pool
 	Wikidata *wikidata.Client
 	Log      *slog.Logger
+	Ping     *healthcheck.Pinger
 }
 
 func (f Feed) Run(ctx context.Context) {
@@ -23,10 +26,13 @@ func (f Feed) Run(ctx context.Context) {
 	for {
 		switch err := f.Follow(ctx); {
 		case err == nil || ctx.Err() != nil:
+			f.Ping.ReportAfter(ctx, "wikidata-feed", nil, 3)
 		case errors.Is(err, wikidata.ErrBusy):
 			f.Log.Warn("wikidata is busy, following its edits later", "err", err)
+			f.Ping.Busy(ctx, "wikidata-feed", err)
 		default:
 			f.Log.Error("following wikidata's edits", "err", err)
+			f.Ping.ReportAfter(ctx, "wikidata-feed", err, 3)
 		}
 		select {
 		case <-ctx.Done():
