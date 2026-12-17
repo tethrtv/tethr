@@ -30,7 +30,6 @@ services:
       WEBAUTHN_RP_ID: staging.tethr.tv
       SIGNUPS: invite
       TMDB_TOKEN: ${TMDB_TOKEN:-}
-      HEALTHCHECKS_PING_KEY: ${HEALTHCHECKS_PING_KEY:-}
 
   postgres:
     <<: *logging
