@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/tvmaze"
@@ -24,6 +26,7 @@ type TVmaze struct {
 	DB     *pgxpool.Pool
 	TVmaze *tvmaze.Client
 	Log    *slog.Logger
+	Ping   *healthcheck.Pinger
 }
 
 func (j TVmaze) Run(ctx context.Context) {
@@ -32,10 +35,13 @@ func (j TVmaze) Run(ctx context.Context) {
 	for {
 		switch err := j.due(ctx); {
 		case err == nil || ctx.Err() != nil:
+			j.Ping.Report(ctx, "tvmaze", nil)
 		case busy(err):
 			j.Log.Warn("tvmaze is busy, copying later", "err", err)
+			j.Ping.Busy(ctx, "tvmaze", err)
 		default:
 			j.Log.Error("copying episodes from tvmaze", "err", err)
+			j.Ping.Report(ctx, "tvmaze", err)
 		}
 		select {
 		case <-ctx.Done():

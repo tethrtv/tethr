@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	_ "time/tzdata"
@@ -22,6 +23,7 @@ import (
 	"github.com/tethrtv/tethr/internal/api"
 	"github.com/tethrtv/tethr/internal/calendar"
 	"github.com/tethrtv/tethr/internal/core"
+	"github.com/tethrtv/tethr/internal/healthcheck"
 	"github.com/tethrtv/tethr/internal/hooks"
 	"github.com/tethrtv/tethr/internal/jobs"
 	"github.com/tethrtv/tethr/internal/limit"
@@ -466,20 +468,24 @@ func serve(log *slog.Logger) error {
 		MDBList:   (&mdblist.Client{}).Fetch,
 	}
 
-	go jobs.Imports{DB: db, Log: log}.Run(ctx)
-	go jobs.Cleanup{DB: db, Log: log}.Run(ctx)
-	go jobs.Reports{DB: db, Mail: v1.Mail, To: v1.ReportsTo, AppURL: appURL, Zone: london, Log: log}.Run(ctx)
+	ping := &healthcheck.Pinger{Key: os.Getenv("HEALTHCHECKS_PING_KEY"), Log: log}
+	if ping.Key == "" && strings.HasPrefix(appURL, "https://") {
+		log.Warn("HEALTHCHECKS_PING_KEY isn't set, so nobody hears when a background job stops working")
+	}
+	go jobs.Imports{DB: db, Log: log, Ping: ping}.Run(ctx)
+	go jobs.Cleanup{DB: db, Log: log, Ping: ping}.Run(ctx)
+	go jobs.Reports{DB: db, Mail: v1.Mail, To: v1.ReportsTo, AppURL: appURL, Zone: london, Log: log, Ping: ping}.Run(ctx)
 	wd := &wikidata.Client{UserAgent: "Tethr/" + version + " (https://github.com/tethrtv/tethr)"}
-	go jobs.Titles{DB: db, Wikidata: wd, Log: log}.Run(ctx)
-	go jobs.Sweep{DB: db, Wikidata: wd, Log: log}.Run(ctx)
-	go jobs.Feed{DB: db, Wikidata: wd, Log: log}.Run(ctx)
-	go jobs.TVmaze{DB: db, TVmaze: &tvmaze.Client{UserAgent: wd.UserAgent, Gap: 600 * time.Millisecond}, Log: log}.Run(ctx)
+	go jobs.Titles{DB: db, Wikidata: wd, Log: log, Ping: ping}.Run(ctx)
+	go jobs.Sweep{DB: db, Wikidata: wd, Log: log, Ping: ping}.Run(ctx)
+	go jobs.Feed{DB: db, Wikidata: wd, Log: log, Ping: ping}.Run(ctx)
+	go jobs.TVmaze{DB: db, TVmaze: &tvmaze.Client{UserAgent: wd.UserAgent, Gap: 600 * time.Millisecond}, Log: log, Ping: ping}.Run(ctx)
 	media := &hooks.Server{DB: db, Log: log}
 	var details *meta.Server
 	var client *tmdb.Client
 	if token := os.Getenv("TMDB_TOKEN"); token != "" {
 		client = &tmdb.Client{Token: token}
-		outlines := jobs.Outlines{DB: db, TMDB: client, Log: log}
+		outlines := jobs.Outlines{DB: db, TMDB: client, Log: log, Ping: ping}
 		go outlines.Run(ctx)
 		v1.FetchOrder = outlines.Order
 		media.TMDB = client
@@ -490,12 +496,18 @@ func serve(log *slog.Logger) error {
 	if os.Getenv("API_URL") == "" && strings.HasPrefix(appURL, "https://") {
 		log.Warn("API_URL isn't set, so one-click unsubscribe in the weekly email points at localhost")
 	}
-	go jobs.Weekly{DB: db, Mail: v1.Mail, TMDB: client, AppURL: appURL, APIURL: apiURL, Zone: london, Log: log}.Run(ctx)
+	go jobs.Weekly{DB: db, Mail: v1.Mail, TMDB: client, AppURL: appURL, APIURL: apiURL, Zone: london, Log: log, Ping: ping}.Run(ctx)
 
 	addr := ":" + envOr("PORT", "8080")
 	srv := &http.Server{
-		Addr:              addr,
-		Handler:           routes(v1.Handler(), &traktcompat.Server{DB: db, AppURL: appURL, Log: log, Limits: limits}, media, &calendar.Server{DB: db, AppURL: appURL, Log: log}, details),
+		Addr: addr,
+		Handler: routes(v1.Handler(), &traktcompat.Server{DB: db, AppURL: appURL, Log: log, Limits: limits}, media, &calendar.Server{DB: db, AppURL: appURL, Log: log}, details, func(ctx context.Context) error {
+			err := db.Ping(ctx)
+			if err != nil {
+				log.Warn("health check couldn't reach the database", "err", err)
+			}
+			return err
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -520,7 +532,7 @@ func serve(log *slog.Logger) error {
 	return nil
 }
 
-func routes(v1 http.Handler, trakt *traktcompat.Server, media *hooks.Server, cal *calendar.Server, details *meta.Server) http.Handler {
+func routes(v1 http.Handler, trakt *traktcompat.Server, media *hooks.Server, cal *calendar.Server, details *meta.Server, ready func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/v1/", v1)
 	trakt.Routes(mux)
@@ -534,7 +546,14 @@ func routes(v1 http.Handler, trakt *traktcompat.Server, media *hooks.Server, cal
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"name": "tethr", "version": version})
 	})
+	health := remembered(ready, 5*time.Second)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		if err := health(ctx); err != nil {
+			http.Error(w, "the database isn't answering", http.StatusServiceUnavailable)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 	})
 	return mux
@@ -555,4 +574,19 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func remembered(check func(context.Context) error, keep time.Duration) func(context.Context) error {
+	var mu sync.Mutex
+	var at time.Time
+	var last error
+	return func(ctx context.Context) error {
+		mu.Lock()
+		defer mu.Unlock()
+		if !at.IsZero() && time.Since(at) < keep {
+			return last
+		}
+		last, at = check(ctx), time.Now()
+		return last
+	}
 }
