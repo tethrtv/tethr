@@ -5,22 +5,27 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 )
 
 type Imports struct {
-	DB  *pgxpool.Pool
-	Log *slog.Logger
+	DB   *pgxpool.Pool
+	Log  *slog.Logger
+	Ping *healthcheck.Pinger
 }
 
 func (im Imports) Run(ctx context.Context) {
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
 	for {
-		if err := im.Apply(ctx); err != nil && ctx.Err() == nil {
+		err := im.Apply(ctx)
+		if err != nil && ctx.Err() == nil {
 			im.Log.Error("applying imports", "err", err)
 		}
+		im.Ping.ReportAfter(ctx, "imports", err, 3)
 		select {
 		case <-ctx.Done():
 			return

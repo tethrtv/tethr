@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/mail"
@@ -28,15 +30,18 @@ type Reports struct {
 	AppURL string
 	Zone   *time.Location
 	Log    *slog.Logger
+	Ping   *healthcheck.Pinger
 }
 
 func (r Reports) Run(ctx context.Context) {
 	tick := time.NewTicker(time.Hour)
 	defer tick.Stop()
 	for {
-		if err := r.summarise(ctx, time.Now()); err != nil && ctx.Err() == nil {
+		err := r.summarise(ctx, time.Now())
+		if err != nil && ctx.Err() == nil {
 			r.Log.Error("emailing the reports waiting", "err", err)
 		}
+		r.Ping.Report(ctx, "reports", err)
 		select {
 		case <-ctx.Done():
 			return

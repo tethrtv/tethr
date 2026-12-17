@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/tmdb"
@@ -15,15 +17,18 @@ type Outlines struct {
 	DB   *pgxpool.Pool
 	TMDB *tmdb.Client
 	Log  *slog.Logger
+	Ping *healthcheck.Pinger
 }
 
 func (o Outlines) Run(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	for {
-		if err := o.Refresh(ctx); err != nil && ctx.Err() == nil {
+		err := o.Refresh(ctx)
+		if err != nil && ctx.Err() == nil {
 			o.Log.Error("refreshing episode outlines", "err", err)
 		}
+		o.Ping.ReportAfter(ctx, "outlines", err, 3)
 		select {
 		case <-ctx.Done():
 			return

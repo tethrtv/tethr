@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/tethrtv/tethr/internal/healthcheck"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/core"
 	"github.com/tethrtv/tethr/internal/wikidata"
@@ -22,6 +24,7 @@ type Sweep struct {
 	DB       *pgxpool.Pool
 	Wikidata *wikidata.Client
 	Log      *slog.Logger
+	Ping     *healthcheck.Pinger
 }
 
 func (s Sweep) Run(ctx context.Context) {
@@ -30,10 +33,13 @@ func (s Sweep) Run(ctx context.Context) {
 	for {
 		switch err := s.due(ctx); {
 		case err == nil || ctx.Err() != nil:
+			s.Ping.Report(ctx, "wikidata-sweep", nil)
 		case errors.Is(err, wikidata.ErrBusy):
 			s.Log.Warn("wikidata is busy, sweeping later", "err", err)
+			s.Ping.Busy(ctx, "wikidata-sweep", err)
 		default:
 			s.Log.Error("sweeping wikidata for new titles", "err", err)
+			s.Ping.Report(ctx, "wikidata-sweep", err)
 		}
 		select {
 		case <-ctx.Done():
