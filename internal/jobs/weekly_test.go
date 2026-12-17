@@ -225,3 +225,53 @@ func TestWeeklyEmailCarriesOnPastARefusal(t *testing.T) {
 		t.Errorf("sent to %v, want bob and cat once each", sender.sent)
 	}
 }
+
+func TestWeeklyEmailTriesAgainAfterFailingToBuildIt(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	ny := mustZone(t, "America/New_York")
+	now := time.Now().In(ny)
+	for now.Weekday() != time.Sunday {
+		now = now.AddDate(0, 0, 1)
+	}
+	sunday := time.Date(now.Year(), now.Month(), now.Day(), 18, 15, 0, 0, ny)
+	monday := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+
+	account, _, err := core.CreateAccount(ctx, db, core.SignUp{Email: "ann@example.com", Name: "Ann", Username: "ann"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE accounts SET email_verified_at = now(), time_zone = 'America/New_York' WHERE id = $1", account.ID); err != nil {
+		t.Fatal(err)
+	}
+	caller, err := core.AccountCaller(ctx, db, account.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	season, number := int32(1), int32(1)
+	played, err := core.ScrobbleStop(ctx, db, caller, core.Scrobble{Ref: core.Ref{Kind: "episode", Show: core.IDs{TMDB: 1396}, Season: &season, Number: &number}, Progress: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := core.SaveOutline(ctx, db, played.Item.Title.ID, []core.OutlineEpisode{
+		{TMDBID: 101, Season: 1, Number: 1, FirstAired: &monday},
+		{TMDBID: 102, Season: 1, Number: 2, FirstAired: &monday},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	sender := &refusing{}
+	job := Weekly{DB: db, Mail: sender, AppURL: "https://tethr.example", APIURL: "https://api.tethr.example", Zone: time.UTC, Log: slog.New(slog.DiscardHandler)}
+	if _, err := db.Exec(ctx, "ALTER TABLE tvmaze_episodes RENAME TO tvmaze_episodes_away"); err != nil {
+		t.Fatal(err)
+	}
+	if err := job.send(ctx, sunday); err == nil {
+		t.Error("a week that couldn't be built counted as sent")
+	}
+	if _, err := db.Exec(ctx, "ALTER TABLE tvmaze_episodes_away RENAME TO tvmaze_episodes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := job.send(ctx, sunday.Add(time.Hour)); err != nil || len(sender.sent) != 1 {
+		t.Errorf("the next hour sent %v, %v", sender.sent, err)
+	}
+}
