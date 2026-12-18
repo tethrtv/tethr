@@ -7,8 +7,8 @@ import { developerTermsDate } from '../developerTerms'
 import home from './Home.module.css'
 import styles from './Legal.module.css'
 
-const termsChanged = '29 November 2026'
-const privacyChanged = '11 November 2026'
+const termsChanged = '18 December 2026'
+const privacyChanged = '18 December 2026'
 const contact = (
   <a href="mailto:legal@tethr.tv" className={home.inline}>
     legal@tethr.tv
@@ -168,8 +168,8 @@ export function Terms() {
           until the end.
         </p>
         <p>
-          Film and show details come from Wikidata and TMDB. Tethr uses the TMDB API but isn’t endorsed or certified by
-          TMDB.
+          Film and show details come from Wikidata and TMDB, and episode air dates from TVmaze. Tethr uses the TMDB API
+          but isn’t endorsed or certified by TMDB.
         </p>
       </Section>
 
@@ -241,8 +241,12 @@ export function DeveloperTerms() {
           than services that run your app for you, like hosting.
         </p>
         <p>
-          Your app can also show that person what’s public on Tethr, like other people’s public lists and usernames.
-          Keep it only as long as you need it for that.
+          Your app can also show that person what’s public on Tethr, like other people’s public lists, usernames and the
+          parts of their profile they show to anyone. Keep it only as long as you need it for that.
+        </p>
+        <p>
+          A profile’s calendar link works like a password for its calendar. Show it only to that person, and don’t share
+          or publish it.
         </p>
         <p>
           Don’t use anyone’s data to build a profile of a person, for ads, tracking or anything else. Recommendations
@@ -351,9 +355,21 @@ const kept = [
     until: 'Until either account is deleted',
   },
   {
+    what: 'Library',
+    detail:
+      'The films and shows your household owns, each copy’s format and quality, where it came from, who added it, and the name you gave and the date if you lent it out.',
+    until:
+      'Until you remove the copy or your account. Copies from a media server go when it stops listing them or you remove the server',
+  },
+  {
+    what: 'Calendar link',
+    detail: 'A private link to each profile’s calendar of upcoming episodes.',
+    until: 'Until you make a new one or delete the profile',
+  },
+  {
     what: 'Following',
-    detail: 'Which public lists each profile follows.',
-    until: 'Until you stop following',
+    detail: 'Which public lists and which people each profile follows, and who follows it.',
+    until: 'Until you stop following, remove the follower, or either profile is deleted',
   },
   {
     what: 'Reports',
@@ -426,13 +442,28 @@ export function Privacy() {
       <Section title="Who else sees it">
         <p>
           <strong>Your household.</strong> The account owner can see and manage every profile. Others in the household
-          see the lists you share with them.
+          see the lists you share with them, and everyone in the household sees its library. For any film or show,
+          everyone except kids and guest profiles can see how often each person has watched it, when they last did,
+          where they stopped and their rating, and so can apps connected to those profiles.
         </p>
         <p>
           <strong>People you share with.</strong> Anyone can find a list you make public, along with your username,
           including through other people’s apps. If your profile is public, they see your name too, but profiles are
           private until you say otherwise. When you follow someone’s list, they can see your username, and your name if
           your profile is public.
+        </p>
+        <p>
+          <strong>Your profile.</strong> Your profile can also show what you’ve recently watched (by day, never the
+          time), your ratings, your favourites and your stats. Each is off until you choose who sees it: your household,
+          or anyone, which includes people who follow you and other people’s apps. This is separate from whether your
+          name is public. Kids and guest profiles can only show them to their household. You can keep any film or show
+          off your profile. When you follow someone, they see your username, and your name if your profile is public,
+          and they can remove you.
+        </p>
+        <p>
+          <strong>Your calendar link.</strong> Anyone with a profile’s calendar link can see the profile’s name and the
+          episodes of the shows it’s watching, so keep it to yourself. You can make a new one at any time, which stops
+          the old one working. If you add it to a calendar app, the company behind that app fetches it.
         </p>
         <p>
           <strong>People you invite.</strong> They see your username when they use your invite, and you see theirs once
@@ -450,13 +481,18 @@ export function Privacy() {
           reported it.
         </p>
         <p>
-          <strong>Apps you connect.</strong> They see the profile you connected them to, until you disconnect them.
+          <strong>Apps you connect.</strong> They see the profile you connected them to, and your household’s library,
+          until you disconnect them.
         </p>
         <p>
           <strong>The companies that help run Tethr.</strong> We use a hosting provider for the server and database, a
           network provider that serves the site and keeps our encrypted backups, and an email service for sign-in and
           weekly emails. They only handle your data to run Tethr for us. Some of them store it outside the UK, and when
           they do, it’s protected the way UK law requires.
+        </p>
+        <p>
+          <strong>Monitoring.</strong> Services that check Tethr is up and tell us when something breaks never see your
+          data.
         </p>
         <p>
           <strong>TMDB.</strong> Posters and stills load straight from TMDB’s image servers, so TMDB sees your IP
@@ -476,8 +512,8 @@ export function Privacy() {
       <Section title="Kids profiles">
         <p>
           Accounts are for adults, who can add kids profiles for children in their household. A kids profile keeps the
-          same kind of watch data, it’s private, it can’t make public lists, and it can’t browse or follow lists from
-          outside the household.
+          same kind of watch data, it’s private, it can’t make public lists or show its profile outside the household,
+          and it can’t browse or follow lists or people from outside it. Nobody outside the household can follow it.
         </p>
       </Section>
 
