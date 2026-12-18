@@ -58,7 +58,7 @@ func RestoreApp(ctx context.Context, db *pgxpool.Pool, clientID string) (Changed
 
 const maxApps = 10
 
-const DeveloperTermsVersion = "2026-11-29"
+const DeveloperTermsVersion = "2026-12-18"
 
 type AppChanges struct {
 	Name         *string
