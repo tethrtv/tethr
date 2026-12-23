@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"os/signal"
@@ -446,12 +447,16 @@ func serve(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	signUps, err := signUpRules()
+	if err != nil {
+		return err
+	}
 	limits := limit.Standard(os.Getenv("CLIENT_IP_HEADER"))
 	apiURL := envOr("API_URL", "http://localhost:8080")
 	v1 := &api.Server{
 		DB:             db,
 		WebAuthn:       wa,
-		RequireInvite:  os.Getenv("SIGNUPS") == "invite",
+		SignUps:        signUps,
 		Log:            log,
 		AppURL:         appURL,
 		APIURL:         apiURL,
@@ -567,6 +572,18 @@ func connect(ctx context.Context) (*pgxpool.Pool, error) {
 	// JIT compiling adds hundreds of milliseconds to catalogue-wide queries and never pays off for queries this short.
 	cfg.ConnConfig.RuntimeParams["jit"] = "off"
 	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
+func signUpRules() (core.SignUpRules, error) {
+	rules := core.SignUpRules{InviteOnly: os.Getenv("SIGNUPS") == "invite"}
+	if v := os.Getenv("SIGNUPS_PER_DAY"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > math.MaxInt32 {
+			return rules, errors.New("SIGNUPS_PER_DAY must be a whole number above zero")
+		}
+		rules.PerDay = n
+	}
+	return rules, nil
 }
 
 func envOr(key, fallback string) string {

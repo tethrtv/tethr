@@ -14,7 +14,7 @@ import (
 func household(t *testing.T, db *pgxpool.Pool, username string) (accountID, profileID int64) {
 	t.Helper()
 	ctx := context.Background()
-	email, err := StartSignUp(ctx, db, SignUp{Email: username + "@example.com", Name: username, Username: username}, false)
+	email, err := StartSignUp(ctx, db, SignUp{Email: username + "@example.com", Name: username, Username: username}, SignUpRules{})
 	if err != nil {
 		t.Fatal(err)
 	}

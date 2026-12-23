@@ -54,27 +54,48 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
-func StartSignUp(ctx context.Context, db *pgxpool.Pool, in SignUp, requireInvite bool) (*SignInEmail, error) {
+func StartSignUp(ctx context.Context, db *pgxpool.Pool, in SignUp, rules SignUpRules) (*SignInEmail, error) {
 	in, err := in.clean()
 	if err != nil {
 		return nil, err
 	}
-	if requireInvite && strings.TrimSpace(in.Invite) == "" {
+	code := strings.ToUpper(strings.TrimSpace(in.Invite))
+	if rules.InviteOnly && code == "" {
 		return nil, ErrInviteRequired
 	}
 	var email *SignInEmail
 	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		var invite *store.Invite
-		if requireInvite {
-			found, err := q.InviteByCode(ctx, strings.ToUpper(strings.TrimSpace(in.Invite)))
-			if errors.Is(err, pgx.ErrNoRows) || (err == nil && found.UsedAt != nil) {
-				return ErrInvalidInvite
+		var badInvite bool
+		if rules.Invites() && code != "" {
+			found, err := q.InviteByCode(ctx, code)
+			switch {
+			case errors.Is(err, pgx.ErrNoRows) || (err == nil && found.UsedAt != nil):
+				if rules.InviteOnly {
+					return ErrInvalidInvite
+				}
+				badInvite = true
+			case err != nil:
+				return err
+			default:
+				invite = &found
 			}
+		}
+		if invite == nil && rules.PerDay > 0 {
+			if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('signups'), 0)"); err != nil {
+				return err
+			}
+			_, full, err := placesGone(ctx, q, rules.PerDay)
 			if err != nil {
 				return err
 			}
-			invite = &found
+			if full && badInvite {
+				return ErrInvalidInvite
+			}
+			if full {
+				return ErrSignUpsFull
+			}
 		}
 		if err := underEmailLimit(ctx, q, in.Email); err != nil {
 			return err

@@ -64,6 +64,14 @@ SELECT * FROM invites WHERE code = $1 FOR UPDATE;
 -- name: UseInvite :exec
 UPDATE invites SET used_at = now(), used_by_account_id = $2 WHERE id = $1;
 
+-- name: SignUpTakingLastPlace :one
+SELECT a.created_at FROM accounts a
+WHERE a.created_at > sqlc.arg(since)::timestamptz
+  AND NOT EXISTS (SELECT 1 FROM invites i WHERE i.used_by_account_id = a.id)
+ORDER BY a.created_at DESC
+OFFSET sqlc.arg(places)::int - 1
+LIMIT 1;
+
 -- name: UnconfirmedSignUps :many
 SELECT a.id FROM accounts a
 WHERE a.email_verified_at IS NULL

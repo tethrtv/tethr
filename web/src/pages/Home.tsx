@@ -12,6 +12,7 @@ import { Slip, SlipBody, SlipFoot } from '../components/Slip'
 import { describeDevice } from '../device'
 import { addPasskey, passkeysSupported } from '../passkeys'
 import { returnTo } from '../returnTo'
+import { useSignUps } from '../signups'
 import layout from './Account.module.css'
 import styles from './Home.module.css'
 import { ImportSection } from './Import'
@@ -644,6 +645,7 @@ function SigningIn() {
 function Invites() {
   const queries = useQueryClient()
   const [copied, setCopied] = useState('')
+  const signUps = useSignUps()
   const invites = useQuery({
     queryKey: ['invites'],
     queryFn: async () => (await api.GET('/v1/invites')).data ?? null,
@@ -677,8 +679,12 @@ function Invites() {
           )}
         </div>
         <p className={styles.note}>
-          Tethr is invite-only for now. Send a link to someone you think would like it. Each one works once, and they’ll
-          see your username when they join.
+          {signUps.data?.status === 'invite_only' && 'Tethr is invite-only for now. '}
+          {signUps.data &&
+            signUps.data.status !== 'invite_only' &&
+            'Only so many people can sign up each day for now, and an invite gets someone in on a full day. '}
+          Send a link to someone you think would like it. Each one works once, and they’ll see your username when they
+          join.
           {data.paused && ' New invites are paused for a little while, but the ones you’ve made still work.'}
         </p>
         {make.isError && <p className={styles.error}>{problemMessage(make.error)}</p>}

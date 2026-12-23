@@ -15,7 +15,7 @@ import (
 
 func signUp(t *testing.T, db *pgxpool.Pool) *SignInEmail {
 	t.Helper()
-	email, err := StartSignUp(context.Background(), db, SignUp{Email: "nathan@example.com", Name: "Nathan", Username: "nathan"}, false)
+	email, err := StartSignUp(context.Background(), db, SignUp{Email: "nathan@example.com", Name: "Nathan", Username: "nathan"}, SignUpRules{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestSignUpWithExistingEmailSendsSignIn(t *testing.T) {
 	ctx := context.Background()
 	signUp(t, db)
 
-	email, err := StartSignUp(ctx, db, SignUp{Email: "nathan@example.com", Name: "Someone", Username: "someone"}, false)
+	email, err := StartSignUp(ctx, db, SignUp{Email: "nathan@example.com", Name: "Someone", Username: "someone"}, SignUpRules{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,13 +198,13 @@ func TestInvites(t *testing.T) {
 	for i, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			in := SignUp{Email: fmt.Sprintf("sam%d@example.com", i), Name: "Sam", Username: fmt.Sprintf("sam-%d", i), Invite: tt.invite}
-			if _, err := StartSignUp(ctx, db, in, true); !errors.Is(err, tt.want) {
+			if _, err := StartSignUp(ctx, db, in, SignUpRules{InviteOnly: true}); !errors.Is(err, tt.want) {
 				t.Errorf("= %v, want %v", err, tt.want)
 			}
 		})
 	}
 
-	if _, err := StartSignUp(ctx, db, SignUp{Email: "open@example.com", Name: "Open", Username: "open"}, false); err != nil {
+	if _, err := StartSignUp(ctx, db, SignUp{Email: "open@example.com", Name: "Open", Username: "open"}, SignUpRules{}); err != nil {
 		t.Errorf("open sign-up without an invite = %v", err)
 	}
 }
@@ -257,7 +257,7 @@ func TestPruneSignUps(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		email, err := StartSignUp(ctx, db, SignUp{Email: name + "@example.com", Name: name, Username: name, Invite: code}, true)
+		email, err := StartSignUp(ctx, db, SignUp{Email: name + "@example.com", Name: name, Username: name, Invite: code}, SignUpRules{InviteOnly: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -296,10 +296,10 @@ func TestPruneSignUps(t *testing.T) {
 		t.Errorf("households left = %d, %v, want 3", households, err)
 	}
 
-	if _, err := StartSignUp(ctx, db, SignUp{Email: "other@example.com", Name: "Other", Username: "other", Invite: confirmed}, true); !errors.Is(err, ErrInvalidInvite) {
+	if _, err := StartSignUp(ctx, db, SignUp{Email: "other@example.com", Name: "Other", Username: "other", Invite: confirmed}, SignUpRules{InviteOnly: true}); !errors.Is(err, ErrInvalidInvite) {
 		t.Errorf("a confirmed sign-up's invite = %v, want %v", err, ErrInvalidInvite)
 	}
-	if _, err := StartSignUp(ctx, db, SignUp{Email: "again@example.com", Name: "Again", Username: "abandoned", Invite: abandoned}, true); err != nil {
+	if _, err := StartSignUp(ctx, db, SignUp{Email: "again@example.com", Name: "Again", Username: "abandoned", Invite: abandoned}, SignUpRules{InviteOnly: true}); err != nil {
 		t.Errorf("signing up again with the freed invite and username = %v", err)
 	}
 }

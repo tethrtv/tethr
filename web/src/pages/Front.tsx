@@ -5,6 +5,8 @@ import { Cover } from '../components/Cover'
 import { Mark } from '../components/Mark'
 import { ChannelTelly } from '../components/Telly'
 import { ep } from '../format'
+import { reopening, useSignUps } from '../signups'
+import { useDetails } from '../tmdb'
 import styles from './Front.module.css'
 
 const day = (offset: number) => {
@@ -16,25 +18,25 @@ const day = (offset: number) => {
 const year = new Date().getFullYear()
 
 const upNext = [
-  { name: 'Severance', episode: ep(2, 7), seen: 6, total: 10 },
-  { name: 'Slow Horses', episode: ep(4, 2), seen: 1, total: 6 },
-  { name: 'Taskmaster', episode: ep(18, 9), seen: 8, total: 10 },
-  { name: 'The Bear', episode: ep(3, 1), seen: 0, total: 10 },
+  { id: 95396, name: 'Severance', episode: ep(2, 7), seen: 6, total: 10 },
+  { id: 125935, name: 'Abbott Elementary', episode: ep(4, 9), seen: 8, total: 22 },
+  { id: 83867, name: 'Andor', episode: ep(2, 4), seen: 3, total: 12 },
+  { id: 136315, name: 'The Bear', episode: ep(3, 1), seen: 0, total: 10 },
 ]
 
 const upcoming = [
-  { in: 0, time: '21:00', name: 'Taskmaster', episode: ep(18, 9) },
-  { in: 3, time: '02:00', name: 'Slow Horses', episode: ep(4, 3) },
-  { in: 9, time: '20:00', name: 'The Traitors', episode: ep(4, 1), fresh: true },
+  { in: 0, time: '21:00', name: 'Abbott Elementary', episode: ep(4, 9) },
+  { in: 3, time: '02:00', name: 'Andor', episode: ep(2, 5) },
+  { in: 9, time: '20:00', name: 'The White Lotus', episode: ep(4, 1), fresh: true },
   { in: 12, time: '08:00', name: 'Severance', episode: ep(2, 8) },
 ]
 
 const history = [
-  { ago: 1, name: 'Paddington 2', detail: 'Film, 2017', how: 'Played in an app' },
+  { ago: 1, name: 'Dune: Part Two', detail: 'Film, 2024', how: 'Played in an app' },
   { ago: 2, name: 'Severance', detail: ep(2, 6), how: 'Played in an app' },
   { ago: 2, name: 'Severance', detail: ep(2, 5), how: 'Played in an app' },
-  { ago: 3, name: 'The Third Man', detail: 'Film, 1949', how: 'Played in an app' },
-  { ago: 4, name: 'Taskmaster', detail: ep(18, 8), how: 'Added by hand' },
+  { ago: 3, name: 'Fargo', detail: 'Film, 1996', how: 'Played in an app' },
+  { ago: 4, name: 'Abbott Elementary', detail: ep(4, 8), how: 'Added by hand' },
 ]
 
 const genres = [
@@ -47,27 +49,31 @@ const genres = [
 
 const spines = [
   { name: 'Alien', ink: '#23312c', height: 190 },
-  { name: 'Brazil', ink: '#7a4a1e', height: 176 },
-  { name: 'Heat', ink: '#1d3557', height: 160 },
-  { name: 'Hot Fuzz', ink: '#8a2f2a', height: 176 },
-  { name: 'Kes', ink: '#4f5d2f', height: 160 },
-  { name: 'Line of Duty', ink: '#2c2c36', height: 190, box: true },
-  { name: 'Paddington 2', ink: '#b0532a', height: 176 },
+  { name: 'Arrival', ink: '#7a4a1e', height: 176 },
+  { name: 'Breaking Bad', ink: '#2c2c36', height: 190, box: true },
+  { name: 'Fargo', ink: '#1d3557', height: 160 },
+  { name: 'Goodfellas', ink: '#8a2f2a', height: 176 },
+  { name: 'Heat', ink: '#4f5d2f', height: 160 },
+  { name: 'Jaws', ink: '#b0532a', height: 176 },
+  { name: 'Moonlight', ink: '#1b1b1b', height: 160 },
+  { name: 'Parasite', ink: '#5c3d52', height: 176 },
+  { name: 'Pulp Fiction', ink: '#6b5a1e', height: 160 },
   { name: 'Spirited Away', ink: '#2f6d6a', height: 190 },
   { name: 'The Thing', ink: '#3a4a5c', height: 176 },
-  { name: 'The Third Man', ink: '#1b1b1b', height: 160 },
-  { name: 'Withnail and I', ink: '#5c3d52', height: 176 },
-  { name: 'Blue Planet II', ink: '#14506e', height: 176, box: true },
-  { name: 'Local Hero', ink: '#6b5a1e', height: 160 },
+  { name: 'The Wire', ink: '#14506e', height: 176, box: true },
   { name: 'Zodiac', ink: '#3d3a2a', height: 190 },
 ]
+
+function Poster({ id, name, colour }: { id: number; name: string; colour: number }) {
+  return <Cover id={colour} name={name} poster={useDetails('show', id)?.poster} />
+}
 
 function UpNext() {
   return (
     <ul className={`${styles.table} ${styles.upNext}`}>
       {upNext.map((row, i) => (
         <li key={row.name}>
-          <Cover id={i + 2} name={row.name} />
+          <Poster id={row.id} name={row.name} colour={i + 2} />
           <span>
             <strong>{row.name}</strong>
             <span className={styles.sub}>{row.episode}</span>
@@ -197,16 +203,20 @@ const channels: { name: string; where: string; caption: string; example: () => R
   },
 ]
 
-const tour = [3, 4]
-const tourPause = 3200
+const tourPause = 7000
 
 export function FrontPage() {
+  const signUps = useSignUps().data
+  const full = signUps?.status === 'full'
+  const invites = signUps?.invites !== false
   const [channel, setChannel] = useState(0)
   const timers = useRef<number[]>([])
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    timers.current = tour.map((to, i) => window.setTimeout(() => setChannel(to), tourPause * (i + 1)))
+    timers.current = channels.map((_, i) =>
+      window.setTimeout(() => setChannel((i + 1) % channels.length), tourPause * (i + 1)),
+    )
     return () => timers.current.forEach(clearTimeout)
   }, [])
 
@@ -226,9 +236,11 @@ export function FrontPage() {
           tethr
         </span>
         <nav className={styles.end}>
-          <Link to="/join" search={{ invite: '' }}>
-            I have an invite
-          </Link>
+          {invites && (
+            <Link to="/join" search={{ invite: '' }}>
+              I have an invite
+            </Link>
+          )}
           <Link to="/sign-in">Sign in</Link>
         </nav>
       </header>
@@ -241,10 +253,21 @@ export function FrontPage() {
               A diary of everything you watch, kept by the apps you already watch in. It’s{' '}
               <span className={styles.hl}>free and open source</span>, with nothing to upgrade to.
             </p>
+            {full && (
+              <p className={styles.full}>
+                Today’s places have gone. Sign-ups open again {reopening(signUps?.reopens_at)}.
+              </p>
+            )}
             <div className={styles.join}>
-              <Link to="/join" className={`${buttons.primary} ${styles.button}`}>
-                Sign up
-              </Link>
+              {full ? (
+                <Link to="/join" search={{ invite: '' }} className={`${buttons.primary} ${styles.button}`}>
+                  I have an invite
+                </Link>
+              ) : (
+                <Link to="/join" className={`${buttons.primary} ${styles.button}`}>
+                  Sign up
+                </Link>
+              )}
               <Link to="/sign-in" className={`${buttons.plain} ${styles.button}`}>
                 Sign in
               </Link>
@@ -287,7 +310,7 @@ export function FrontPage() {
             >
               <Example />
             </div>
-            <div className={styles.caption}>
+            <div key={showing.name} className={`${styles.caption} ${styles.screen}`}>
               <p>{showing.caption}</p>
               <span>{showing.where}</span>
             </div>
@@ -368,6 +391,14 @@ export function FrontPage() {
           Questions? <a href="mailto:hello@tethr.tv">hello@tethr.tv</a> ·{' '}
           <a href="https://github.com/tethrtv">GitHub</a> · <Link to="/terms">Terms</Link> ·{' '}
           <Link to="/privacy">Privacy</Link>
+        </span>
+        <span className={styles.credit}>
+          <img
+            src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
+            alt="TMDB"
+            height="12"
+          />
+          Posters from TMDB. Tethr uses the TMDB API but isn’t endorsed or certified by TMDB.
         </span>
       </footer>
     </div>

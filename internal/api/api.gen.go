@@ -1523,6 +1523,27 @@ func (e ScrobbleResultResult) Valid() bool {
 	}
 }
 
+// Defines values for SignUpsStatus.
+const (
+	Full       SignUpsStatus = "full"
+	InviteOnly SignUpsStatus = "invite_only"
+	Open       SignUpsStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the SignUpsStatus enum.
+func (e SignUpsStatus) Valid() bool {
+	switch e {
+	case Full:
+		return true
+	case InviteOnly:
+		return true
+	case Open:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TitleDetailType.
 const (
 	TitleDetailTypeMovie TitleDetailType = "movie"
@@ -2881,7 +2902,7 @@ type Invites struct {
 	// Left How many more invites the account can make.
 	Left int `json:"left"`
 
-	// Open Anyone can sign up, so invites aren't needed.
+	// Open Anyone can sign up at any time, so invites aren't needed.
 	Open bool `json:"open"`
 
 	// Paused New invites can't be made for now. Ones already made still work.
@@ -3740,13 +3761,26 @@ type SharingChanges struct {
 type SignUp struct {
 	Email string `json:"email"`
 
-	// Invite Needed while sign-ups are invite-only.
+	// Invite Needed while sign-ups are invite-only. While they're limited each day, it gets someone in on a full day.
 	Invite *string `json:"invite,omitempty"`
 	Name   string  `json:"name"`
 
 	// Username 2 to 24 lowercase letters, numbers and dashes, starting with a letter or number.
 	Username string `json:"username"`
 }
+
+// SignUps defines model for SignUps.
+type SignUps struct {
+	// Invites Whether an invite code is any use. It gets someone in when sign-ups are invite-only, or on a full day.
+	Invites bool `json:"invites"`
+
+	// ReopensAt When the next place frees up. Only sent when `status` is `full`.
+	ReopensAt *time.Time    `json:"reopens_at,omitempty"`
+	Status    SignUpsStatus `json:"status"`
+}
+
+// SignUpsStatus defines model for SignUps.Status.
+type SignUpsStatus string
 
 // StatsSlice defines model for StatsSlice.
 type StatsSlice struct {
@@ -5320,6 +5354,9 @@ type ServerInterface interface {
 	// EndSession Sign out one device
 	// (DELETE /v1/sessions/{id})
 	EndSession(w http.ResponseWriter, r *http.Request, id Id)
+	// SignUpsNow Whether new accounts can be made
+	// (GET /v1/signups)
+	SignUpsNow(w http.ResponseWriter, r *http.Request)
 	// GetAllTime All your watching, added up
 	// (GET /v1/stats)
 	GetAllTime(w http.ResponseWriter, r *http.Request, params GetAllTimeParams)
@@ -9409,6 +9446,20 @@ func (siw *ServerInterfaceWrapper) EndSession(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// SignUpsNow operation middleware
+func (siw *ServerInterfaceWrapper) SignUpsNow(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignUpsNow(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAllTime operation middleware
 func (siw *ServerInterfaceWrapper) GetAllTime(w http.ResponseWriter, r *http.Request) {
 
@@ -10555,6 +10606,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/accounts", wrapper.CreateAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/signups", wrapper.SignUpsNow)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/auth/email-link", wrapper.RequestEmailLink)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/auth/verify", wrapper.Verify)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/auth/sign-out", wrapper.SignOut)
@@ -16491,6 +16543,27 @@ func (response EndSession404JSONResponse) VisitEndSessionResponse(w http.Respons
 	return err
 }
 
+type SignUpsNowRequestObject struct {
+}
+
+type SignUpsNowResponseObject interface {
+	VisitSignUpsNowResponse(w http.ResponseWriter) error
+}
+
+type SignUpsNow200JSONResponse SignUps
+
+func (response SignUpsNow200JSONResponse) VisitSignUpsNowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAllTimeRequestObject struct {
 	Params GetAllTimeParams
 }
@@ -18177,6 +18250,9 @@ type StrictServerInterface interface {
 	// EndSession Sign out one device
 	// (DELETE /v1/sessions/{id})
 	EndSession(ctx context.Context, request EndSessionRequestObject) (EndSessionResponseObject, error)
+	// SignUpsNow Whether new accounts can be made
+	// (GET /v1/signups)
+	SignUpsNow(ctx context.Context, request SignUpsNowRequestObject) (SignUpsNowResponseObject, error)
 	// GetAllTime All your watching, added up
 	// (GET /v1/stats)
 	GetAllTime(ctx context.Context, request GetAllTimeRequestObject) (GetAllTimeResponseObject, error)
@@ -21200,6 +21276,30 @@ func (sh *strictHandler) EndSession(w http.ResponseWriter, r *http.Request, id I
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EndSessionResponseObject); ok {
 		if err := validResponse.VisitEndSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SignUpsNow operation middleware
+func (sh *strictHandler) SignUpsNow(w http.ResponseWriter, r *http.Request) {
+	var request SignUpsNowRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SignUpsNow(ctx, request.(SignUpsNowRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SignUpsNow")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SignUpsNowResponseObject); ok {
+		if err := validResponse.VisitSignUpsNowResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

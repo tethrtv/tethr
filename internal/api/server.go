@@ -32,7 +32,7 @@ type CookieConfig struct {
 type Server struct {
 	DB             *pgxpool.Pool
 	WebAuthn       *webauthn.WebAuthn
-	RequireInvite  bool
+	SignUps        core.SignUpRules
 	Mail           Mailer
 	Log            *slog.Logger
 	AppURL         string
@@ -187,12 +187,15 @@ func (s *Server) CreateAccount(ctx context.Context, req CreateAccountRequestObje
 	if req.Body == nil {
 		return CreateAccount400JSONResponse{problem("invalid_request", "Missing details.")}, nil
 	}
-	email, err := core.StartSignUp(ctx, s.DB, core.SignUp{Email: req.Body.Email, Name: req.Body.Name, Username: req.Body.Username, Invite: value(req.Body.Invite)}, s.RequireInvite)
+	email, err := core.StartSignUp(ctx, s.DB, core.SignUp{Email: req.Body.Email, Name: req.Body.Name, Username: req.Body.Username, Invite: value(req.Body.Invite)}, s.SignUps)
 	switch {
 	case errors.Is(err, core.ErrUsernameTaken):
 		return CreateAccount409JSONResponse(usernameTaken), nil
 	case errors.Is(err, core.ErrInviteRequired):
 		return CreateAccount403JSONResponse(problem("invite_required", "Tethr is invite-only for now. Ask the person who told you about it for a code.")), nil
+	case errors.Is(err, core.ErrSignUpsFull):
+		s.log().Info("sign-up turned away, today's places have gone")
+		return CreateAccount403JSONResponse(problem("signups_full", "Today’s places have gone. Sign-ups open again within a day, and an invite still works.")), nil
 	case errors.Is(err, core.ErrInvalidInvite):
 		return CreateAccount403JSONResponse(problem("invalid_invite", "That invite code isn’t valid or has already been used.")), nil
 	case errors.Is(err, core.ErrTooManyEmails):

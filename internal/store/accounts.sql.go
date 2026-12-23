@@ -588,6 +588,27 @@ func (q *Queries) SessionByToken(ctx context.Context, tokenHash []byte) (Session
 	return i, err
 }
 
+const signUpTakingLastPlace = `-- name: SignUpTakingLastPlace :one
+SELECT a.created_at FROM accounts a
+WHERE a.created_at > $1::timestamptz
+  AND NOT EXISTS (SELECT 1 FROM invites i WHERE i.used_by_account_id = a.id)
+ORDER BY a.created_at DESC
+OFFSET $2::int - 1
+LIMIT 1
+`
+
+type SignUpTakingLastPlaceParams struct {
+	Since  time.Time
+	Places int32
+}
+
+func (q *Queries) SignUpTakingLastPlace(ctx context.Context, arg SignUpTakingLastPlaceParams) (time.Time, error) {
+	row := q.db.QueryRow(ctx, signUpTakingLastPlace, arg.Since, arg.Places)
+	var created_at time.Time
+	err := row.Scan(&created_at)
+	return created_at, err
+}
+
 const takeChallenge = `-- name: TakeChallenge :one
 DELETE FROM auth_challenges
 WHERE token_hash = $1 AND kind = $2 AND expires_at > now()

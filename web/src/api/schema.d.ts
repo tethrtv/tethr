@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/signups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether new accounts can be made
+         * @description Anyone can ask. A server can limit how many people sign up each day. `full` means the day's places have been taken, and an invite still works.
+         */
+        get: operations["signUpsNow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/email-link": {
         parameters: {
             query?: never;
@@ -205,7 +225,7 @@ export interface paths {
         };
         /**
          * Your invites
-         * @description While sign-ups are invite-only, each account can make three invites to share. `open` is true when anyone can sign up, so there's nothing to share.
+         * @description While sign-ups are invite-only or limited each day, each account can make three invites to share. `open` is true when anyone can sign up at any time, so there's nothing to share.
          */
         get: operations["listInvites"];
         put?: never;
@@ -2056,7 +2076,7 @@ export interface components {
             name: string;
             /** @description 2 to 24 lowercase letters, numbers and dashes, starting with a letter or number. */
             username: string;
-            /** @description Needed while sign-ups are invite-only. */
+            /** @description Needed while sign-ups are invite-only. While they're limited each day, it gets someone in on a full day. */
             invite?: string;
         };
         EmailLinkRequest: {
@@ -2132,8 +2152,19 @@ export interface components {
             in_popular?: boolean;
             sharing?: components["schemas"]["SharingChanges"];
         };
+        SignUps: {
+            /** @enum {string} */
+            status: "open" | "full" | "invite_only";
+            /** @description Whether an invite code is any use. It gets someone in when sign-ups are invite-only, or on a full day. */
+            invites: boolean;
+            /**
+             * Format: date-time
+             * @description When the next place frees up. Only sent when `status` is `full`.
+             */
+            reopens_at?: string;
+        };
         Invites: {
-            /** @description Anyone can sign up, so invites aren't needed. */
+            /** @description Anyone can sign up at any time, so invites aren't needed. */
             open: boolean;
             /** @description New invites can't be made for now. Ones already made still work. */
             paused: boolean;
@@ -3532,6 +3563,26 @@ export interface operations {
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
+        };
+    };
+    signUpsNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sign-ups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignUps"];
+                };
+            };
         };
     };
     requestEmailLink: {
