@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"net/mail"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -117,9 +118,18 @@ func validName(name string) error {
 	return nil
 }
 
+const maxEmail = 254
+
 func validEmail(s string) bool {
-	at := strings.Index(s, "@")
-	return at > 0 && at < len(s)-1 && !strings.ContainsAny(s, " \t\n")
+	if len(s) > maxEmail {
+		return false
+	}
+	parsed, err := mail.ParseAddress(s)
+	if err != nil || parsed.Address != s {
+		return false
+	}
+	domain := s[strings.LastIndex(s, "@")+1:]
+	return strings.Contains(domain, ".") && !strings.HasPrefix(domain, ".") && !strings.HasSuffix(domain, ".")
 }
 
 func createAccount(ctx context.Context, q *store.Queries, in SignUp) (store.Account, store.Profile, error) {
