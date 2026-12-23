@@ -244,6 +244,15 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 	return i, err
 }
 
+const deleteAccounts = `-- name: DeleteAccounts :exec
+DELETE FROM accounts WHERE id = ANY($1::bigint[])
+`
+
+func (q *Queries) DeleteAccounts(ctx context.Context, ids []int64) error {
+	_, err := q.db.Exec(ctx, deleteAccounts, ids)
+	return err
+}
+
 const deletePasskey = `-- name: DeletePasskey :execrows
 DELETE FROM passkeys WHERE id = $1 AND account_id = $2
 `
@@ -281,6 +290,15 @@ func (q *Queries) EmailLinkByToken(ctx context.Context, tokenHash []byte) (Email
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const freeInvites = `-- name: FreeInvites :exec
+UPDATE invites SET used_at = NULL, used_by_account_id = NULL WHERE used_by_account_id = ANY($1::bigint[])
+`
+
+func (q *Queries) FreeInvites(ctx context.Context, accountIds []int64) error {
+	_, err := q.db.Exec(ctx, freeInvites, accountIds)
+	return err
 }
 
 const householdProfiles = `-- name: HouseholdProfiles :many
@@ -602,6 +620,34 @@ UPDATE sessions SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() 
 func (q *Queries) TouchSession(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, touchSession, id)
 	return err
+}
+
+const unconfirmedSignUps = `-- name: UnconfirmedSignUps :many
+SELECT a.id FROM accounts a
+WHERE a.email_verified_at IS NULL
+  AND a.created_at < $1::timestamptz
+  AND EXISTS (SELECT 1 FROM email_links l WHERE l.account_id = a.id AND l.purpose = 'sign_up')
+FOR UPDATE OF a
+`
+
+func (q *Queries) UnconfirmedSignUps(ctx context.Context, createdBefore time.Time) ([]int64, error) {
+	rows, err := q.db.Query(ctx, unconfirmedSignUps, createdBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const unsubscribe = `-- name: Unsubscribe :execrows

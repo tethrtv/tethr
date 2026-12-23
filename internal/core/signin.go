@@ -33,6 +33,7 @@ const (
 	codeAttempts    = 5
 	wrongCodesADay  = 10
 	sessionLifetime = 30 * 24 * time.Hour
+	signUpLifetime  = 24 * time.Hour
 )
 
 type SignInEmail struct {
@@ -102,6 +103,21 @@ func StartSignUp(ctx context.Context, db *pgxpool.Pool, in SignUp, requireInvite
 		return nil, taken(err)
 	}
 	return email, nil
+}
+
+// Accounts made another way, like Tethr's own, can sit unconfirmed for longer, so only ones with a sign-up email go.
+func PruneSignUps(ctx context.Context, db *pgxpool.Pool) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		ids, err := q.UnconfirmedSignUps(ctx, time.Now().Add(-signUpLifetime))
+		if err != nil || len(ids) == 0 {
+			return err
+		}
+		if err := q.FreeInvites(ctx, ids); err != nil {
+			return err
+		}
+		return q.DeleteAccounts(ctx, ids)
+	})
 }
 
 func StartSignIn(ctx context.Context, db *pgxpool.Pool, address string) (*SignInEmail, error) {

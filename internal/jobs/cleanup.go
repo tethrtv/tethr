@@ -39,6 +39,10 @@ func (c Cleanup) Run(ctx context.Context) {
 			c.Log.Error("pruning the review list", "err", err)
 			failed = errors.Join(failed, err)
 		}
+		if err := core.PruneSignUps(ctx, c.DB); err != nil && ctx.Err() == nil {
+			c.Log.Error("pruning unconfirmed sign-ups", "err", err)
+			failed = errors.Join(failed, err)
+		}
 		c.Ping.Report(ctx, "cleanup", failed)
 		select {
 		case <-ctx.Done():

@@ -64,6 +64,19 @@ SELECT * FROM invites WHERE code = $1 FOR UPDATE;
 -- name: UseInvite :exec
 UPDATE invites SET used_at = now(), used_by_account_id = $2 WHERE id = $1;
 
+-- name: UnconfirmedSignUps :many
+SELECT a.id FROM accounts a
+WHERE a.email_verified_at IS NULL
+  AND a.created_at < sqlc.arg(created_before)::timestamptz
+  AND EXISTS (SELECT 1 FROM email_links l WHERE l.account_id = a.id AND l.purpose = 'sign_up')
+FOR UPDATE OF a;
+
+-- name: FreeInvites :exec
+UPDATE invites SET used_at = NULL, used_by_account_id = NULL WHERE used_by_account_id = ANY(@account_ids::bigint[]);
+
+-- name: DeleteAccounts :exec
+DELETE FROM accounts WHERE id = ANY(@ids::bigint[]);
+
 -- name: ListSessions :many
 SELECT * FROM sessions
 WHERE account_id = $1 AND revoked_at IS NULL AND expires_at > now()
