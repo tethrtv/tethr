@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tethrtv/tethr/internal/dbtest"
 )
@@ -242,5 +244,62 @@ func TestWrongCodesAcrossLinksLockCodes(t *testing.T) {
 	}
 	if _, err := Verify(ctx, db, Verification{Token: email.Token}, "test"); err != nil {
 		t.Errorf("the link itself = %v", err)
+	}
+}
+
+func TestPruneSignUps(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+
+	invited := func(name string) (string, *SignInEmail) {
+		t.Helper()
+		code, err := CreateInvite(ctx, db, "for "+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		email, err := StartSignUp(ctx, db, SignUp{Email: name + "@example.com", Name: name, Username: name, Invite: code}, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return code, email
+	}
+	abandoned, _ := invited("abandoned")
+	invited("fresh")
+	confirmed, email := invited("confirmed")
+	if _, err := Verify(ctx, db, Verification{Token: email.Token}, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CreateOfficialAccount(ctx, db, "tethr@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE accounts SET created_at = now() - interval '25 hours' WHERE email <> 'fresh@example.com'`); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := PruneSignUps(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := db.Query(ctx, `SELECT username FROM profiles ORDER BY username`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"confirmed", "fresh", "tethr"}; !slices.Equal(left, want) {
+		t.Errorf("profiles left = %v, want %v", left, want)
+	}
+	var households int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM households`).Scan(&households); err != nil || households != 3 {
+		t.Errorf("households left = %d, %v, want 3", households, err)
+	}
+
+	if _, err := StartSignUp(ctx, db, SignUp{Email: "other@example.com", Name: "Other", Username: "other", Invite: confirmed}, true); !errors.Is(err, ErrInvalidInvite) {
+		t.Errorf("a confirmed sign-up's invite = %v, want %v", err, ErrInvalidInvite)
+	}
+	if _, err := StartSignUp(ctx, db, SignUp{Email: "again@example.com", Name: "Again", Username: "abandoned", Invite: abandoned}, true); err != nil {
+		t.Errorf("signing up again with the freed invite and username = %v", err)
 	}
 }
