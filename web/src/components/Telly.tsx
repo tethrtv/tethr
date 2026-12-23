@@ -208,3 +208,21 @@ export function Telly({ screen, channel }: { screen: Screen; channel: number }) 
     </div>
   )
 }
+
+export function ChannelTelly({ label, channel, onKnob }: { label: string; channel: number; onKnob: () => void }) {
+  return (
+    <div className={styles.set}>
+      <svg className={styles.telly} viewBox="0 0 320 250" role="img" aria-hidden="true">
+        <TellySet />
+        <g className={styles.lines}>
+          <path d="M250 99v10" className={styles.dial} style={{ transform: `rotate(${(channel - 1) * 60}deg)` }} />
+        </g>
+        <text x="251" y="212" textAnchor="middle" className={styles.channel}>
+          CH {channel}
+        </text>
+        <Band lines={[label]} width={30 + label.length * 10} first />
+      </svg>
+      <button type="button" className={styles.knob} onClick={onKnob} aria-label="Change the channel" />
+    </div>
+  )
+}

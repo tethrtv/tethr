@@ -24,6 +24,7 @@ import { Browse } from './pages/Browse'
 import { CheckEmail } from './pages/CheckEmail'
 import { useMe } from './pages/connect'
 import { Developers } from './pages/Developers'
+import { FrontPage } from './pages/Front'
 import { History } from './pages/History'
 import { Home, isAccountSection } from './pages/Home'
 import { Join } from './pages/Join'
@@ -188,7 +189,10 @@ function ToYours({ page }: { page: 'history' | 'year' }) {
 }
 
 function Front() {
-  return useMe().data ? today() : <ComingSoon />
+  const me = useMe()
+  if (me.isPending) return null
+  if (me.data) return today()
+  return import.meta.env.VITE_COMING_SOON === 'true' ? <ComingSoon /> : <FrontPage />
 }
 
 function AccountAt() {
@@ -217,7 +221,7 @@ const routes = [
   createRoute({
     getParentRoute: () => root,
     path: '/',
-    component: import.meta.env.VITE_COMING_SOON === 'true' ? Front : today,
+    component: Front,
   }),
   createRoute({ getParentRoute: () => root, path: '/up-next', component: upNext }),
   createRoute({
