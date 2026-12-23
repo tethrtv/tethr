@@ -32,6 +32,36 @@ func TestValidUsername(t *testing.T) {
 	}
 }
 
+func TestValidEmail(t *testing.T) {
+	tests := []struct {
+		email string
+		want  bool
+	}{
+		{"sam@example.com", true},
+		{"sam.jones+tethr@mail.example.co.uk", true},
+		{"zoë@example.com", true},
+		{strings.Repeat("a", 242) + "@example.com", true},
+		{"sam", false},
+		{"@example.com", false},
+		{"sam@", false},
+		{"sam@example", false},
+		{"sam@.com", false},
+		{"sam@example.", false},
+		{"sam jones@example.com", false},
+		{"sam@example.com,alex@example.com", false},
+		{"Sam <sam@example.com>", false},
+		{"<sam@example.com>", false},
+		{`"sam jones"@example.com`, false},
+		{"sam@example.com\r\nBcc: alex@example.com", false},
+		{strings.Repeat("a", 243) + "@example.com", false},
+	}
+	for _, tt := range tests {
+		if got := validEmail(tt.email); got != tt.want {
+			t.Errorf("validEmail(%q) = %v, want %v", tt.email, got, tt.want)
+		}
+	}
+}
+
 func TestCreateAccount(t *testing.T) {
 	db := dbtest.New(t)
 	ctx := context.Background()
