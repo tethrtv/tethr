@@ -118,7 +118,7 @@ func TestUpdateAndRemoveProfile(t *testing.T) {
 func otherAccount(t *testing.T, db *pgxpool.Pool) (int64, Session) {
 	t.Helper()
 	ctx := context.Background()
-	email, err := StartSignUp(ctx, db, SignUp{Email: "other@example.com", Name: "Other", Username: "other"}, false)
+	email, err := StartSignUp(ctx, db, SignUp{Email: "other@example.com", Name: "Other", Username: "other"}, SignUpRules{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api, type Problem, problemMessage } from '../api/client'
@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { Field } from '../components/Field'
 import { Plain } from '../components/Plain'
 import { pendingEmail } from '../pendingEmail'
+import { reopening, useSignUps } from '../signups'
 import styles from './Auth.module.css'
 
 export const toUsername = (name: string) =>
@@ -25,16 +26,20 @@ const handled = [
   'too_many_emails',
   'invite_required',
   'invalid_invite',
+  'signups_full',
 ]
 
 export function Join() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const signUps = useSignUps().data
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
   const [edited, setEdited] = useState(false)
   const [email, setEmail] = useState('')
   const { invite: invited } = useSearch({ from: '/join' })
   const [invite, setInvite] = useState(invited ?? '')
+  const [hasInvite, setHasInvite] = useState(invited !== undefined)
   const handle = edited ? username : toUsername(name)
   const code = invite.trim()
   const check = useQuery({
@@ -55,6 +60,9 @@ export function Join() {
       pendingEmail.set(email.trim(), true)
       navigate({ to: '/check-email' })
     },
+    onError: (error: unknown) => {
+      if ((error as Problem).code === 'signups_full') queryClient.invalidateQueries({ queryKey: ['signups'] })
+    },
   })
 
   const problem = create.error as Problem | null
@@ -66,14 +74,37 @@ export function Join() {
     create.mutate()
   }
 
+  const signIn = (
+    <Link to="/sign-in" className={styles.link}>
+      Sign in
+    </Link>
+  )
+  const inviteOnly = signUps?.status === 'invite_only'
+  const full = signUps?.status === 'full' || problem?.code === 'signups_full'
+
+  if (full && !hasInvite) {
+    return (
+      <Plain end={signIn}>
+        <div className={styles.slip}>
+          <div className={styles.section}>
+            <h1 className={styles.title}>Today’s places have gone</h1>
+            <p>
+              Only so many people can sign up each day for now. Sign-ups open again {reopening(signUps?.reopens_at)}.
+            </p>
+            <p className={styles.quiet}>An invite gets you in today. If you already have an account, sign in.</p>
+            <div className={styles.actions}>
+              <Button variant="primary" type="button" onClick={() => setHasInvite(true)}>
+                I have an invite
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Plain>
+    )
+  }
+
   return (
-    <Plain
-      end={
-        <Link to="/sign-in" className={styles.link}>
-          Sign in
-        </Link>
-      }
-    >
+    <Plain end={signIn}>
       <form className={styles.slip} onSubmit={submit} noValidate>
         <div className={styles.section}>
           <h1 className={styles.title}>Create an account</h1>
@@ -117,7 +148,7 @@ export function Join() {
             error={fieldError(['invalid_email', 'too_many_emails'])}
             hint="For sign-in links and anything about your account. Nothing else."
           />
-          {(invited !== undefined || fieldError(['invite_required', 'invalid_invite'])) && (
+          {(hasInvite || inviteOnly || fieldError(['invite_required', 'invalid_invite'])) && (
             <Field
               label="Invite code"
               value={invite}
@@ -126,9 +157,14 @@ export function Join() {
               spellCheck={false}
               error={
                 fieldError(['invite_required', 'invalid_invite']) ??
+                (problem?.code === 'signups_full' && !code
+                  ? 'Today’s places have gone, so this needs an invite code.'
+                  : undefined) ??
                 (check.data?.valid === false ? 'That code has been used, or isn’t quite right.' : undefined)
               }
-              hint="Tethr is invite-only for now."
+              hint={
+                inviteOnly ? 'You need an invite to sign up here.' : 'It gets you in when the day’s places have gone.'
+              }
             />
           )}
           {create.isError && !fieldError(handled) && (

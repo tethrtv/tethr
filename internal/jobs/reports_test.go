@@ -24,7 +24,7 @@ func (o *outbox) Send(_ context.Context, m mail.Message) error {
 func signedUp(t *testing.T, db *pgxpool.Pool, username string) int64 {
 	t.Helper()
 	ctx := context.Background()
-	email, err := core.StartSignUp(ctx, db, core.SignUp{Email: username + "@example.com", Name: username, Username: username}, false)
+	email, err := core.StartSignUp(ctx, db, core.SignUp{Email: username + "@example.com", Name: username, Username: username}, core.SignUpRules{})
 	if err != nil {
 		t.Fatal(err)
 	}

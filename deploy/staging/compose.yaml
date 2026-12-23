@@ -28,7 +28,7 @@ services:
       API_URL: https://staging-api.tethr.tv
       SESSION_COOKIE: tethr_staging_session
       WEBAUTHN_RP_ID: staging.tethr.tv
-      SIGNUPS: invite
+      SIGNUPS_PER_DAY: "3"
       TMDB_TOKEN: ${TMDB_TOKEN:-}
 
   postgres:

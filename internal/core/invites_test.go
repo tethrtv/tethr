@@ -33,7 +33,7 @@ func TestUserInvites(t *testing.T) {
 		t.Errorf("an operator invite = %+v", check)
 	}
 
-	if _, err := StartSignUp(ctx, db, SignUp{Email: "sam@example.com", Name: "Sam", Username: "sam", Invite: first.Code}, true); err != nil {
+	if _, err := StartSignUp(ctx, db, SignUp{Email: "sam@example.com", Name: "Sam", Username: "sam", Invite: first.Code}, SignUpRules{InviteOnly: true}); err != nil {
 		t.Fatal(err)
 	}
 	if check, _ := CheckInvite(ctx, db, first.Code); check.Valid {

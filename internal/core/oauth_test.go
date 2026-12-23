@@ -133,7 +133,7 @@ func TestDeviceCode(t *testing.T) {
 func signedUpOther(t *testing.T, db *pgxpool.Pool) (int64, Session) {
 	t.Helper()
 	ctx := context.Background()
-	email, err := StartSignUp(ctx, db, SignUp{Email: "sam@example.com", Name: "Sam", Username: "sam"}, false)
+	email, err := StartSignUp(ctx, db, SignUp{Email: "sam@example.com", Name: "Sam", Username: "sam"}, SignUpRules{})
 	if err != nil {
 		t.Fatal(err)
 	}

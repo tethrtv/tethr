@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tethrtv/tethr/internal/dbtest"
 )
@@ -23,7 +24,7 @@ func TestInviteEndpoints(t *testing.T) {
 		t.Errorf("making an invite with open sign-ups = %d %s", rec.Code, rec.Body)
 	}
 
-	s.RequireInvite = true
+	s.SignUps.InviteOnly = true
 	rec := do(t, h, "POST", "/v1/invites", "", cookie)
 	var made Invite
 	_ = json.Unmarshal(rec.Body.Bytes(), &made)
@@ -48,5 +49,42 @@ func TestInviteEndpoints(t *testing.T) {
 	}
 	if rec := do(t, h, "GET", "/v1/invites", ""); rec.Code != http.StatusUnauthorized {
 		t.Errorf("signed out = %d", rec.Code)
+	}
+}
+
+func TestSignUpsPerDay(t *testing.T) {
+	mail := &fakeMail{}
+	s := &Server{DB: dbtest.New(t), Mail: mail, AppURL: "https://staging.tethr.tv", AllowedOrigins: []string{"https://staging.tethr.tv"}, Cookie: CookieConfig{Name: "tethr_session"}}
+	h := s.Handler()
+
+	if rec := do(t, h, "GET", "/v1/signups", ""); rec.Code != http.StatusOK || rec.Body.String() != `{"invites":false,"status":"open"}`+"\n" {
+		t.Errorf("no limit = %d %s", rec.Code, rec.Body)
+	}
+
+	s.SignUps.PerDay = 1
+	cookie := signIn(t, h, mail)
+	rec := do(t, h, "GET", "/v1/signups", "")
+	var now SignUps
+	_ = json.Unmarshal(rec.Body.Bytes(), &now)
+	if rec.Code != http.StatusOK || now.Status != Full || !now.Invites || now.ReopensAt == nil || time.Until(*now.ReopensAt).Round(time.Hour) != 24*time.Hour {
+		t.Errorf("full day = %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(t, h, "POST", "/v1/accounts", `{"email":"sam@example.com","name":"Sam","username":"sam"}`); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "signups_full") {
+		t.Errorf("joining on a full day = %d %s", rec.Code, rec.Body)
+	}
+
+	rec = do(t, h, "POST", "/v1/invites", "", cookie)
+	var made Invite
+	_ = json.Unmarshal(rec.Body.Bytes(), &made)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("making an invite while sign-ups are limited = %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(t, h, "POST", "/v1/accounts", `{"email":"sam@example.com","name":"Sam","username":"sam","invite":"`+made.Code+`"}`); rec.Code != http.StatusAccepted {
+		t.Errorf("joining on a full day with an invite = %d %s", rec.Code, rec.Body)
+	}
+
+	s.SignUps.InviteOnly = true
+	if rec := do(t, h, "GET", "/v1/signups", ""); rec.Code != http.StatusOK || rec.Body.String() != `{"invites":true,"status":"invite_only"}`+"\n" {
+		t.Errorf("invite-only = %d %s", rec.Code, rec.Body)
 	}
 }

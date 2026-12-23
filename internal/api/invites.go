@@ -16,7 +16,7 @@ func (s *Server) ListInvites(ctx context.Context, _ ListInvitesRequestObject) (L
 	if !ok {
 		return ListInvites401JSONResponse{notSignedIn}, err
 	}
-	if !s.RequireInvite {
+	if !s.SignUps.Invites() {
 		return ListInvites200JSONResponse{Open: true, Invites: []Invite{}}, nil
 	}
 	invites, err := core.AccountInvites(ctx, s.DB, accountID)
@@ -35,7 +35,7 @@ func (s *Server) MakeInvite(ctx context.Context, _ MakeInviteRequestObject) (Mak
 	if !ok {
 		return MakeInvite401JSONResponse{notSignedIn}, err
 	}
-	if !s.RequireInvite {
+	if !s.SignUps.Invites() {
 		return MakeInvite409JSONResponse(problem("signups_open", "Anyone can sign up, so there’s no need for an invite.")), nil
 	}
 	i, err := core.MakeInvite(ctx, s.DB, accountID)
@@ -48,6 +48,18 @@ func (s *Server) MakeInvite(ctx context.Context, _ MakeInviteRequestObject) (Mak
 		return nil, err
 	}
 	return MakeInvite201JSONResponse(s.toInvite(i)), nil
+}
+
+func (s *Server) SignUpsNow(ctx context.Context, _ SignUpsNowRequestObject) (SignUpsNowResponseObject, error) {
+	now, err := core.SignUpsNow(ctx, s.DB, s.SignUps)
+	if err != nil {
+		return nil, err
+	}
+	out := SignUpsNow200JSONResponse{Status: SignUpsStatus(now.Status), Invites: now.Invites}
+	if !now.ReopensAt.IsZero() {
+		out.ReopensAt = &now.ReopensAt
+	}
+	return out, nil
 }
 
 func (s *Server) CheckInvite(ctx context.Context, req CheckInviteRequestObject) (CheckInviteResponseObject, error) {

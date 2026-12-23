@@ -34,7 +34,7 @@ services:
       API_URL: https://api.tethr.tv
       SESSION_COOKIE: tethr_session
       WEBAUTHN_RP_ID: tethr.tv
-      SIGNUPS: invite
+      SIGNUPS_PER_DAY: ${SIGNUPS_PER_DAY:-100}
       TMDB_TOKEN: ${TMDB_TOKEN:-}
       HEALTHCHECKS_PING_KEY: ${HEALTHCHECKS_PING_KEY:-}
 

@@ -43,6 +43,18 @@ paths:
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/Problem'
+  /v1/signups:
+    get:
+      operationId: signUpsNow
+      summary: Whether new accounts can be made
+      description: Anyone can ask. A server can limit how many people sign up each day. `full` means the day's places have been taken, and an invite still works.
+      responses:
+        '200':
+          description: Sign-ups
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUps'
   /v1/auth/email-link:
     post:
       operationId: requestEmailLink
@@ -273,7 +285,7 @@ paths:
     get:
       operationId: listInvites
       summary: Your invites
-      description: While sign-ups are invite-only, each account can make three invites to share. `open` is true when anyone can sign up, so there's nothing to share.
+      description: While sign-ups are invite-only or limited each day, each account can make three invites to share. `open` is true when anyone can sign up at any time, so there's nothing to share.
       security:
         - session: []
       responses:
@@ -3643,7 +3655,7 @@ components:
           description: 2 to 24 lowercase letters, numbers and dashes, starting with a letter or number.
         invite:
           type: string
-          description: Needed while sign-ups are invite-only.
+          description: Needed while sign-ups are invite-only. While they're limited each day, it gets someone in on a full day.
     EmailLinkRequest:
       type: object
       required: [email]
@@ -3777,13 +3789,27 @@ components:
           type: boolean
         sharing:
           $ref: '#/components/schemas/SharingChanges'
+    SignUps:
+      type: object
+      required: [status, invites]
+      properties:
+        status:
+          type: string
+          enum: [open, full, invite_only]
+        invites:
+          type: boolean
+          description: Whether an invite code is any use. It gets someone in when sign-ups are invite-only, or on a full day.
+        reopens_at:
+          type: string
+          format: date-time
+          description: When the next place frees up. Only sent when `status` is `full`.
     Invites:
       type: object
       required: [open, paused, left, invites]
       properties:
         open:
           type: boolean
-          description: Anyone can sign up, so invites aren't needed.
+          description: Anyone can sign up at any time, so invites aren't needed.
         paused:
           type: boolean
           description: New invites can't be made for now. Ones already made still work.

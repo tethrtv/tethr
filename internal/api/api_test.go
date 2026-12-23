@@ -253,7 +253,7 @@ func TestSessionsAndDeletion(t *testing.T) {
 func TestInviteOnly(t *testing.T) {
 	mail := &fakeMail{}
 	db := dbtest.New(t)
-	s := &Server{DB: db, Mail: mail, RequireInvite: true, AppURL: "https://tethr.tv", AllowedOrigins: []string{"https://staging.tethr.tv"}, Cookie: CookieConfig{Name: "tethr_session"}}
+	s := &Server{DB: db, Mail: mail, SignUps: core.SignUpRules{InviteOnly: true}, AppURL: "https://tethr.tv", AllowedOrigins: []string{"https://staging.tethr.tv"}, Cookie: CookieConfig{Name: "tethr_session"}}
 	h := s.Handler()
 
 	rec := do(t, h, "POST", "/v1/accounts", `{"email":"sam@example.com","name":"Sam","username":"sam"}`)
