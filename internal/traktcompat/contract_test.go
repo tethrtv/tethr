@@ -140,6 +140,12 @@ func specPath(method, path string) string {
 			route = "/sync/watchlist/all/rank/asc"
 		case parts[0] == "sync" && parts[1] == "ratings" && len(parts) < 4:
 			route = "/sync/ratings/all/all"
+		case parts[0] == "users" && len(parts) == 2 && parts[1] != "settings":
+			route += "/"
+		case parts[0] == "users" && len(parts) > 2 && parts[2] == "watchlist" && len(parts) < 6:
+			route = "/users/" + parts[1] + "/watchlist/all/rank/asc"
+		case parts[0] == "users" && len(parts) > 2 && parts[2] == "ratings" && len(parts) < 5:
+			route = "/users/" + parts[1] + "/ratings/all/all"
 		}
 	}
 	return route + "?" + query

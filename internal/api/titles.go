@@ -136,7 +136,7 @@ func (s *Server) Search(ctx context.Context, req SearchRequestObject) (SearchRes
 	if !scope.Valid() {
 		return Search400JSONResponse{problem("invalid_scope", "Scope is library or catalogue.")}, nil
 	}
-	items, err := core.Search(ctx, s.DB, c.ProfileID, req.Params.Q, kind, string(scope))
+	items, err := core.Search(ctx, s.DB, c.ProfileID, req.Params.Q, kind, string(scope), core.Years{})
 	if err != nil {
 		return nil, err
 	}

@@ -192,13 +192,15 @@ type seasonIn struct {
 
 type mediaIn struct {
 	copyIn
-	IDs       idsIn      `json:"ids"`
-	Seasons   []seasonIn `json:"seasons"`
-	WatchedAt *string    `json:"watched_at"`
-	ListedAt  *string    `json:"listed_at"`
-	RatedAt   *string    `json:"rated_at"`
-	Rating    *int16     `json:"rating"`
-	Notes     string     `json:"notes"`
+	Title     string          `json:"title"`
+	Year      json.RawMessage `json:"year"`
+	IDs       idsIn           `json:"ids"`
+	Seasons   []seasonIn      `json:"seasons"`
+	WatchedAt *string         `json:"watched_at"`
+	ListedAt  *string         `json:"listed_at"`
+	RatedAt   *string         `json:"rated_at"`
+	Rating    *int16          `json:"rating"`
+	Notes     string          `json:"notes"`
 }
 
 type syncIn struct {

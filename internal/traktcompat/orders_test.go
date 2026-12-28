@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -79,6 +80,19 @@ func TestEpisodeOrderNumbers(t *testing.T) {
 	}
 	if len(history) != 4 {
 		t.Errorf("history has %d episodes", len(history))
+	}
+
+	listed := c.list("GET", "/shows/"+strconv.FormatInt(showID+catalogueOffset, 10)+"/seasons?extended=episodes", nil)
+	if len(listed) != 2 || listed[0]["ids"].(map[string]any)["trakt"] != 0.0 || listed[1]["ids"].(map[string]any)["trakt"] != 0.0 {
+		t.Fatalf("seasons on the dvd shouldn't carry aired season IDs: %v", listed)
+	}
+	for _, season := range listed {
+		for _, e := range season["episodes"].([]any) {
+			s, n, id := numbers(map[string]any{"episode": e})
+			if got := fmt.Sprintf("S%dE%d", s, n); want[id] != got {
+				t.Errorf("listed tmdb %d = %s, want %s", id, got, want[id])
+			}
+		}
 	}
 
 	watched := c.list("GET", "/sync/watched/shows", nil)

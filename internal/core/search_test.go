@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -72,7 +73,7 @@ func TestSearchCatalogue(t *testing.T) {
 		{ann, "d", "", "catalogue", "[Darkman 1990]"},
 		{ann, "%", "", "catalogue", "[]"},
 	} {
-		got, err := Search(ctx, db, c.profile, c.words, c.kind, c.scope)
+		got, err := Search(ctx, db, c.profile, c.words, c.kind, c.scope, Years{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -135,5 +136,71 @@ func TestMatchFilms(t *testing.T) {
 	}
 	if fmt.Sprint(out) != fmt.Sprint(want) {
 		t.Errorf("matches =\n%s\nwant\n%s", out, want)
+	}
+}
+
+func TestNamed(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	heat := catalogueTitle(t, db, "movie", WikidataTitle{QID: "Q1", Name: "Heat", Year: 1995, Sitelinks: 90})
+	catalogueTitle(t, db, "movie", WikidataTitle{QID: "Q2", Name: "Heat", Year: 1986, Sitelinks: 20})
+	show := catalogueTitle(t, db, "show", WikidataTitle{QID: "Q3", Name: "Severance", Year: 2022, Sitelinks: 60})
+	catalogueTitle(t, db, "movie", WikidataTitle{QID: "Q4", Name: "Severance", Year: 2006, Sitelinks: 30})
+
+	for _, c := range []struct {
+		kind, name string
+		year       int
+		want       int64
+	}{
+		{"movie", "Heat", 1995, heat},
+		{"movie", " heat ", 1995, heat},
+		{"movie", "Heat", 0, 0},
+		{"movie", "Heat", 1996, 0},
+		{"show", "Severance", 0, 0},
+		{"show", "Severance", 2022, show},
+		{"show", "Severance", 2006, 0},
+		{"show", "", 2022, 0},
+	} {
+		got, err := Named(ctx, db, c.kind, c.name, c.year)
+		if c.want == 0 && !errors.Is(err, ErrNotFound) {
+			t.Errorf("Named(%s, %q, %d) = %d, %v, want not found", c.kind, c.name, c.year, got, err)
+		}
+		if c.want != 0 && (err != nil || got != c.want) {
+			t.Errorf("Named(%s, %q, %d) = %d, %v, want %d", c.kind, c.name, c.year, got, err, c.want)
+		}
+	}
+}
+
+func TestSearchWithoutAProfile(t *testing.T) {
+	db := dbtest.New(t)
+	catalogueTitle(t, db, "movie", WikidataTitle{QID: "Q1", Name: "The Dark Knight", Year: 2008, Sitelinks: 100})
+	catalogueTitle(t, db, "show", WikidataTitle{QID: "Q2", Name: "Dark", Year: 2017, Sitelinks: 80})
+
+	found, err := Search(context.Background(), db, 0, "dark", "show", "catalogue", Years{})
+	if err != nil || names(found) != "[Dark 2017]" {
+		t.Errorf("search = %s, %v", names(found), err)
+	}
+}
+
+func TestSearchYears(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	_, ann := household(t, db, "ann")
+	for i := range searchResults + 5 {
+		catalogueTitle(t, db, "movie", WikidataTitle{QID: fmt.Sprintf("Q%d", i+10), Name: fmt.Sprintf("Love Story %d", i), Year: 2000, Sitelinks: 50})
+	}
+	old := catalogueTitle(t, db, "movie", WikidataTitle{QID: "Q1", Name: "A Love", Year: 1969, Sitelinks: 1})
+	if _, err := AddToWatchlist(ctx, db, ann, []Listing{{Ref: Ref{Kind: "movie", IDs: IDs{Tethr: old}}}}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, profile := range []int64{0, ann} {
+		found, err := Search(ctx, db, profile, "love", "", "catalogue", Years{From: 1960, To: 1969})
+		if err != nil || names(found) != "[A Love 1969]" {
+			t.Errorf("profile %d: sixties = %s, %v", profile, names(found), err)
+		}
+	}
+	if all, err := Search(ctx, db, 0, "love", "", "catalogue", Years{}); err != nil || len(all) != searchResults {
+		t.Errorf("any year = %d results, %v", len(all), err)
 	}
 }

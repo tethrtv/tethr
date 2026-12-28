@@ -896,40 +896,6 @@ func (q *Queries) FeedCursor(ctx context.Context) (time.Time, error) {
 	return cursor, err
 }
 
-const filmsNamed = `-- name: FilmsNamed :many
-WITH q AS (SELECT fold_name($1::text) AS f)
-SELECT t.id, coalesce(t.year, 0)::int AS year
-FROM titles t, q
-WHERE q.f <> '' AND t.kind = 'movie' AND t.merged_into_id IS NULL AND NOT t.adult
-  AND (t.search_name = q.f OR t.search_original = q.f)
-ORDER BY t.sitelinks DESC, t.id
-`
-
-type FilmsNamedRow struct {
-	ID   int64
-	Year int32
-}
-
-func (q *Queries) FilmsNamed(ctx context.Context, name string) ([]FilmsNamedRow, error) {
-	rows, err := q.db.Query(ctx, filmsNamed, name)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []FilmsNamedRow
-	for rows.Next() {
-		var i FilmsNamedRow
-		if err := rows.Scan(&i.ID, &i.Year); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const forgetEpisodeTMDB = `-- name: ForgetEpisodeTMDB :exec
 UPDATE episodes SET tmdb_episode_id = NULL WHERE show_id = $1
 `
@@ -1883,30 +1849,36 @@ func (q *Queries) SaveWikidata(ctx context.Context, arg SaveWikidataParams) erro
 }
 
 const searchCatalogue = `-- name: SearchCatalogue :many
-WITH q AS (SELECT fold_name($4::text) AS f)
+WITH q AS (SELECT fold_name($6::text) AS f)
 SELECT t.id
 FROM titles t, q
 WHERE length(q.f) >= 2 AND t.merged_into_id IS NULL AND NOT t.adult
   AND NOT ($1::bool AND t.sexual_content)
   AND ($2::text IS NULL OR t.kind = $2)
+  AND ($3::int IS NULL OR t.year >= $3)
+  AND ($4::int IS NULL OR t.year <= $4)
   AND (t.search_name LIKE '%' || q.f || '%' OR t.search_original LIKE '%' || q.f || '%')
 ORDER BY (t.search_name = q.f) IS TRUE OR (t.search_original = q.f) IS TRUE DESC,
     (t.search_name LIKE q.f || '%') IS TRUE OR (t.search_original LIKE q.f || '%') IS TRUE DESC,
     t.sitelinks DESC, t.id
-LIMIT $3::int
+LIMIT $5::int
 `
 
 type SearchCatalogueParams struct {
-	Kids  bool
-	Kind  *string
-	Max   int32
-	Words string
+	Kids     bool
+	Kind     *string
+	YearFrom *int32
+	YearTo   *int32
+	Max      int32
+	Words    string
 }
 
 func (q *Queries) SearchCatalogue(ctx context.Context, arg SearchCatalogueParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, searchCatalogue,
 		arg.Kids,
 		arg.Kind,
+		arg.YearFrom,
+		arg.YearTo,
 		arg.Max,
 		arg.Words,
 	)
@@ -1934,11 +1906,13 @@ FROM titles t
 WHERE t.merged_into_id IS NULL
   AND (t.name ILIKE '%' || $1::text || '%' OR t.original_name ILIKE '%' || $1 || '%')
   AND ($2::text IS NULL OR t.kind = $2)
+  AND ($3::int IS NULL OR t.year >= $3)
+  AND ($4::int IS NULL OR t.year <= $4)
   AND t.id IN (
-    SELECT w.title_id FROM watch_events w WHERE w.profile_id = $3::bigint
-    UNION SELECT r.title_id FROM ratings r WHERE r.profile_id = $3::bigint
-    UNION SELECT p.title_id FROM playback p WHERE p.profile_id = $3::bigint
-    UNION SELECT i.title_id FROM list_items i JOIN lists l ON l.id = i.list_id WHERE l.profile_id = $3::bigint
+    SELECT w.title_id FROM watch_events w WHERE w.profile_id = $5::bigint
+    UNION SELECT r.title_id FROM ratings r WHERE r.profile_id = $5::bigint
+    UNION SELECT p.title_id FROM playback p WHERE p.profile_id = $5::bigint
+    UNION SELECT i.title_id FROM list_items i JOIN lists l ON l.id = i.list_id WHERE l.profile_id = $5::bigint
   )
 ORDER BY t.name ILIKE $1 || '%' DESC, t.name
 LIMIT 20
@@ -1947,11 +1921,19 @@ LIMIT 20
 type SearchLibraryParams struct {
 	Words     string
 	Kind      *string
+	YearFrom  *int32
+	YearTo    *int32
 	ProfileID int64
 }
 
 func (q *Queries) SearchLibrary(ctx context.Context, arg SearchLibraryParams) ([]int64, error) {
-	rows, err := q.db.Query(ctx, searchLibrary, arg.Words, arg.Kind, arg.ProfileID)
+	rows, err := q.db.Query(ctx, searchLibrary,
+		arg.Words,
+		arg.Kind,
+		arg.YearFrom,
+		arg.YearTo,
+		arg.ProfileID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -2479,6 +2461,45 @@ func (q *Queries) TitleSharingWikidata(ctx context.Context, arg TitleSharingWiki
 		&i.Released,
 	)
 	return i, err
+}
+
+const titlesNamed = `-- name: TitlesNamed :many
+WITH q AS (SELECT fold_name($2::text) AS f)
+SELECT t.id, coalesce(t.year, 0)::int AS year
+FROM titles t, q
+WHERE q.f <> '' AND t.kind = $1::text AND t.merged_into_id IS NULL AND NOT t.adult
+  AND (t.search_name = q.f OR t.search_original = q.f)
+ORDER BY t.sitelinks DESC, t.id
+`
+
+type TitlesNamedParams struct {
+	Kind string
+	Name string
+}
+
+type TitlesNamedRow struct {
+	ID   int64
+	Year int32
+}
+
+func (q *Queries) TitlesNamed(ctx context.Context, arg TitlesNamedParams) ([]TitlesNamedRow, error) {
+	rows, err := q.db.Query(ctx, titlesNamed, arg.Kind, arg.Name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TitlesNamedRow
+	for rows.Next() {
+		var i TitlesNamedRow
+		if err := rows.Scan(&i.ID, &i.Year); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const touchListsWithEpisodes = `-- name: TouchListsWithEpisodes :exec

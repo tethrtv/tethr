@@ -316,6 +316,8 @@ FROM titles t
 WHERE t.merged_into_id IS NULL
   AND (t.name ILIKE '%' || sqlc.arg(words)::text || '%' OR t.original_name ILIKE '%' || sqlc.arg(words) || '%')
   AND (sqlc.narg(kind)::text IS NULL OR t.kind = sqlc.narg(kind))
+  AND (sqlc.narg(year_from)::int IS NULL OR t.year >= sqlc.narg(year_from))
+  AND (sqlc.narg(year_to)::int IS NULL OR t.year <= sqlc.narg(year_to))
   AND t.id IN (
     SELECT w.title_id FROM watch_events w WHERE w.profile_id = sqlc.arg(profile_id)::bigint
     UNION SELECT r.title_id FROM ratings r WHERE r.profile_id = sqlc.arg(profile_id)::bigint
@@ -529,17 +531,19 @@ FROM titles t, q
 WHERE length(q.f) >= 2 AND t.merged_into_id IS NULL AND NOT t.adult
   AND NOT (sqlc.arg(kids)::bool AND t.sexual_content)
   AND (sqlc.narg(kind)::text IS NULL OR t.kind = sqlc.narg(kind))
+  AND (sqlc.narg(year_from)::int IS NULL OR t.year >= sqlc.narg(year_from))
+  AND (sqlc.narg(year_to)::int IS NULL OR t.year <= sqlc.narg(year_to))
   AND (t.search_name LIKE '%' || q.f || '%' OR t.search_original LIKE '%' || q.f || '%')
 ORDER BY (t.search_name = q.f) IS TRUE OR (t.search_original = q.f) IS TRUE DESC,
     (t.search_name LIKE q.f || '%') IS TRUE OR (t.search_original LIKE q.f || '%') IS TRUE DESC,
     t.sitelinks DESC, t.id
 LIMIT sqlc.arg(max)::int;
 
--- name: FilmsNamed :many
+-- name: TitlesNamed :many
 WITH q AS (SELECT fold_name(sqlc.arg(name)::text) AS f)
 SELECT t.id, coalesce(t.year, 0)::int AS year
 FROM titles t, q
-WHERE q.f <> '' AND t.kind = 'movie' AND t.merged_into_id IS NULL AND NOT t.adult
+WHERE q.f <> '' AND t.kind = sqlc.arg(kind)::text AND t.merged_into_id IS NULL AND NOT t.adult
   AND (t.search_name = q.f OR t.search_original = q.f)
 ORDER BY t.sitelinks DESC, t.id;
 

@@ -159,22 +159,9 @@ func watchedSeasons(episodes []core.WatchedEpisode) []watchedSeason {
 	return out
 }
 
-func showRef(id string) core.Ref {
-	ref := core.Ref{Kind: "show"}
-	if n, err := strconv.ParseInt(id, 10, 64); err == nil {
-		ref.IDs.Tethr = tethrID(n, catalogueOffset)
-		if ref.IDs.Tethr == 0 {
-			ref.IDs.Trakt = n
-		}
-	} else {
-		ref.IDs.Slug = id
-	}
-	return ref
-}
-
 func (s *Server) showProgress(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	p, err := core.Progress(r.Context(), s.DB, caller(r).ProfileID, showRef(r.PathValue("id")), q.Get("specials") == "true")
+	p, err := core.Progress(r.Context(), s.DB, caller(r).ProfileID, titleRef("show", r.PathValue("id")), q.Get("specials") == "true")
 	if errors.Is(err, core.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found", "There's no show with that ID.")
 		return
