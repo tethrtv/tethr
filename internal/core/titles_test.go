@@ -148,7 +148,7 @@ func TestSearchLibrary(t *testing.T) {
 
 	search := func(words, kind string) []string {
 		t.Helper()
-		items, err := Search(ctx, db, profile, words, kind, "library")
+		items, err := Search(ctx, db, profile, words, kind, "library", Years{})
 		if err != nil {
 			t.Fatal(err)
 		}

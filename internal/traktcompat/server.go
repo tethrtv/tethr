@@ -41,7 +41,7 @@ func (s *Server) Routes(mux *http.ServeMux) {
 	visitor("POST /oauth/revoke", s.revoke)
 	visitor("GET /oauth/authorize", s.authorize)
 
-	for _, prefix := range []string{"/scrobble/", "/sync/", "/users/", "/search/", "/lists/", "/shows/"} {
+	for _, prefix := range []string{"/scrobble/", "/sync/", "/users/", "/search/", "/lists/", "/shows/", "/movies/"} {
 		handle("OPTIONS "+prefix, preflight)
 	}
 	user("POST /scrobble/start", s.scrobble(core.ScrobbleStart))
@@ -83,6 +83,16 @@ func (s *Server) Routes(mux *http.ServeMux) {
 		user("POST /users/hidden/"+section+"/remove", s.hide(section, true))
 	}
 	user("GET /users/settings", s.settings)
+	user("GET /users/{id}", s.own(s.profile))
+	user("GET /users/{id}/watched/{type}", s.own(s.watched))
+	user("GET /users/{id}/watchlist", s.own(s.watchlist))
+	user("GET /users/{id}/watchlist/{type}", s.own(s.watchlist))
+	user("GET /users/{id}/watchlist/{type}/{sort_by}", s.own(s.watchlist))
+	user("GET /users/{id}/watchlist/{type}/{sort_by}/{sort_how}", s.own(s.watchlist))
+	user("GET /users/{id}/ratings", s.own(s.ratings))
+	user("GET /users/{id}/ratings/{type}", s.own(s.ratings))
+	user("GET /users/{id}/ratings/{type}/{rating}", s.own(s.ratings))
+	app("GET /users/likes/lists", empty)
 	anyone("GET /users/{id}/lists", s.userLists)
 	anyone("GET /users/{id}/lists/{list_id}", s.userList)
 	anyone("GET /users/{id}/lists/{list_id}/items", s.listItems)
@@ -94,6 +104,11 @@ func (s *Server) Routes(mux *http.ServeMux) {
 	app("GET /users/{id}/likes", empty)
 	app("GET /users/{id}/likes/{type}", empty)
 	anyone("GET /search/{id_type}/{id}", s.lookUp)
+	anyone("GET /search/{type}", s.searchByName)
+	anyone("GET /movies/{id}", s.titleDetails("movie"))
+	anyone("GET /shows/{id}", s.titleDetails("show"))
+	anyone("GET /shows/{id}/seasons", s.seasons)
+	anyone("GET /shows/{id}/seasons/{season}/episodes/{episode}", s.episodeDetails)
 }
 
 func (s *Server) cors(next http.Handler) http.Handler {
@@ -207,7 +222,7 @@ func paging(r *http.Request, defaultLimit int) core.Page {
 	if limit < 1 {
 		limit = defaultLimit
 	}
-	return core.Page{Page: page, Limit: min(limit, 1000)}
+	return core.Page{Page: min(page, 1_000_000), Limit: min(limit, 1000)}
 }
 
 func writePage(w http.ResponseWriter, page, limit int, total int64) {

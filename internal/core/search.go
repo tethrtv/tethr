@@ -24,7 +24,12 @@ type FilmMatch struct {
 	Candidates []Item
 }
 
-func Search(ctx context.Context, db *pgxpool.Pool, profileID int64, words, kind, scope string) ([]Item, error) {
+type Years struct {
+	From int
+	To   int
+}
+
+func Search(ctx context.Context, db *pgxpool.Pool, profileID int64, words, kind, scope string, years Years) ([]Item, error) {
 	words = strings.TrimSpace(words)
 	if words == "" {
 		return []Item{}, nil
@@ -34,16 +39,24 @@ func Search(ctx context.Context, db *pgxpool.Pool, profileID int64, words, kind,
 	if kind != "" {
 		params.Kind = &kind
 	}
+	if years != (Years{}) {
+		from, to := int32(years.From), int32(years.To)
+		params.YearFrom, params.YearTo = &from, &to
+	}
 	ids, err := q.SearchLibrary(ctx, params)
 	if err != nil {
 		return nil, err
 	}
 	if scope == "catalogue" {
-		p, err := q.ProfileByID(ctx, profileID)
-		if err != nil {
-			return nil, err
+		kids := false
+		if profileID != 0 {
+			p, err := q.ProfileByID(ctx, profileID)
+			if err != nil {
+				return nil, err
+			}
+			kids = p.Kind == "kids"
 		}
-		more, err := q.SearchCatalogue(ctx, store.SearchCatalogueParams{Words: words, Kids: p.Kind == "kids", Kind: params.Kind, Max: searchResults})
+		more, err := q.SearchCatalogue(ctx, store.SearchCatalogueParams{Words: words, Kids: kids, Kind: params.Kind, YearFrom: params.YearFrom, YearTo: params.YearTo, Max: searchResults})
 		if err != nil {
 			return nil, err
 		}
@@ -79,15 +92,15 @@ func MatchFilms(ctx context.Context, db *pgxpool.Pool, films []FilmName) ([]Film
 		if name == "" || len(name) > 200 {
 			continue
 		}
-		named, err := q.FilmsNamed(ctx, name)
+		named, err := q.TitlesNamed(ctx, store.TitlesNamedParams{Name: name, Kind: movie})
 		if err != nil {
 			return nil, err
 		}
-		matches[i] = onlyFilm(named, f.Year, 0)
+		matches[i] = onlyTitle(named, f.Year, 0)
 		if candidates[i], err = q.SearchCatalogue(ctx, store.SearchCatalogueParams{Words: name, Kind: &movie, Max: matchCandidates}); err != nil {
 			return nil, err
 		}
-		if near := onlyFilm(named, f.Year, 1); matches[i] == 0 && near != 0 {
+		if near := onlyTitle(named, f.Year, 1); matches[i] == 0 && near != 0 {
 			candidates[i] = append([]int64{near}, slices.DeleteFunc(candidates[i], func(id int64) bool { return id == near })...)
 			candidates[i] = candidates[i][:min(len(candidates[i]), matchCandidates)]
 		}
@@ -114,7 +127,7 @@ func MatchFilms(ctx context.Context, db *pgxpool.Pool, films []FilmName) ([]Film
 	return out, nil
 }
 
-func onlyFilm(named []store.FilmsNamedRow, year, within int) int64 {
+func onlyTitle(named []store.TitlesNamedRow, year, within int) int64 {
 	if year <= 0 {
 		return 0
 	}
@@ -128,4 +141,20 @@ func onlyFilm(named []store.FilmsNamedRow, year, within int) int64 {
 		}
 	}
 	return found
+}
+
+func Named(ctx context.Context, db *pgxpool.Pool, kind, name string, year int) (int64, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > 200 {
+		return 0, ErrNotFound
+	}
+	named, err := store.New(db).TitlesNamed(ctx, store.TitlesNamedParams{Name: name, Kind: kind})
+	if err != nil {
+		return 0, err
+	}
+	id := onlyTitle(named, year, 0)
+	if id == 0 {
+		return 0, ErrNotFound
+	}
+	return id, nil
 }

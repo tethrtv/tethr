@@ -43,13 +43,17 @@ func (s *Server) scrobble(step scrobbler) http.HandlerFunc {
 		if !readJSON(w, r, &in) {
 			return
 		}
+		if err := s.matchNames(r, &in); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 		result, err := step(r.Context(), s.DB, caller(r), core.Scrobble{Ref: in.ref(caller(r).ProfileID), Progress: in.Progress, Duration: in.Duration})
 		var already core.AlreadyScrobbled
 		switch {
 		case errors.As(err, &already):
 			writeJSON(w, http.StatusConflict, map[string]string{"watched_at": stamp(already.WatchedAt), "expires_at": stamp(already.ExpiresAt)})
 		case errors.Is(err, core.ErrNotFound):
-			writeError(w, http.StatusNotFound, "not_found", "Send a movie, or a show with an episode's season and number, with at least one ID.")
+			writeError(w, http.StatusNotFound, "not_found", "Nothing matched that. Send a movie, or a show with an episode's season and number. Identify it by at least one ID, or by a title and year that only one movie or show has.")
 		case errors.Is(err, core.ErrProgressTooLow):
 			writeError(w, http.StatusUnprocessableEntity, "progress_too_low", "Progress under 1% isn't saved.")
 		case err != nil:
@@ -62,6 +66,23 @@ func (s *Server) scrobble(step scrobbler) http.HandlerFunc {
 			}))
 		}
 	}
+}
+
+func (s *Server) matchNames(r *http.Request, in *scrobbleIn) error {
+	for kind, m := range map[string]*mediaIn{"movie": in.Movie, "show": in.Show} {
+		if m == nil || m.IDs != (idsIn{}) || m.Title == "" {
+			continue
+		}
+		id, err := core.Named(r.Context(), s.DB, kind, m.Title, int(number(m.Year)))
+		if errors.Is(err, core.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		m.IDs.Trakt = traktID(id, catalogueOffset)
+	}
+	return nil
 }
 
 var activityFields = map[string][]string{
@@ -377,25 +398,10 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	user := userJSON(p)
+	user["email"] = ""
 	writeJSON(w, http.StatusOK, map[string]any{
-		"user": map[string]any{
-			"username":  p.Username,
-			"email":     "",
-			"private":   p.Private,
-			"name":      p.Name,
-			"vip":       false,
-			"vip_ep":    false,
-			"director":  false,
-			"vip_og":    false,
-			"vip_years": 0,
-			"ids":       map[string]string{"slug": strings.ToLower(p.Username), "uuid": p.Uuid.String()},
-			"joined_at": stamp(p.CreatedAt),
-			"location":  nil,
-			"about":     nil,
-			"gender":    nil,
-			"age":       nil,
-			"images":    map[string]any{"avatar": map[string]string{"full": ""}},
-		},
+		"user":        user,
 		"permissions": map[string]bool{"commenting": false, "liking": false, "following": false},
 		"account":     map[string]any{"timezone": "UTC", "date_format": "dmy", "time_24hr": true, "cover_image": nil},
 		"connections": map[string]bool{
