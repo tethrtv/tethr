@@ -101,8 +101,24 @@ func (s *Server) titleDetails(kind string) http.HandlerFunc {
 	}
 }
 
+func (s *Server) wantEpisodes(r *http.Request, show core.Ref) error {
+	if caller(r).ProfileID == 0 {
+		return nil
+	}
+	err := core.RequestOutline(r.Context(), s.DB, show)
+	if errors.Is(err, core.ErrNotFound) {
+		return nil
+	}
+	return err
+}
+
 func (s *Server) seasons(w http.ResponseWriter, r *http.Request) {
-	aired, err := core.Aired(r.Context(), s.DB, caller(r).ProfileID, titleRef("show", r.PathValue("id")))
+	show := titleRef("show", r.PathValue("id"))
+	if err := s.wantEpisodes(r, show); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	aired, err := core.Aired(r.Context(), s.DB, caller(r).ProfileID, show)
 	if errors.Is(err, core.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found", "There's no show with that ID.")
 		return
@@ -138,6 +154,10 @@ func (s *Server) episodeDetails(w http.ResponseWriter, r *http.Request) {
 	}
 	sn, en, profile := int32(seasonNumber), int32(number), caller(r).ProfileID
 	show := titleRef("show", r.PathValue("id"))
+	if err := s.wantEpisodes(r, show); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	item, err := core.Describe(r.Context(), s.DB, profile, core.Ref{Kind: "episode", Show: show.IDs, Season: &sn, Number: &en, OrderedFor: profile})
 	if errors.Is(err, core.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "not_found", "There's no episode with that season and number.")

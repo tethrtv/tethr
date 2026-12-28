@@ -366,7 +366,7 @@ const createTitle = `-- name: CreateTitle :one
 INSERT INTO titles (id, kind, slug, tmdb_id)
 SELECT n, $1, 't-' || n, $2 FROM nextval('catalogue_id') AS n
 ON CONFLICT (kind, tmdb_id) DO UPDATE SET updated_at = titles.updated_at
-RETURNING id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released
+RETURNING id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at
 `
 
 type CreateTitleParams struct {
@@ -413,6 +413,7 @@ func (q *Queries) CreateTitle(ctx context.Context, arg CreateTitleParams) (Title
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
@@ -659,9 +660,12 @@ func (q *Queries) DropExternalID(ctx context.Context, arg DropExternalIDParams) 
 const dueOutlines = `-- name: DueOutlines :many
 SELECT t.id, t.tmdb_id
 FROM titles t
-WHERE t.kind = 'show' AND t.tmdb_id IS NOT NULL
-  AND (EXISTS (SELECT 1 FROM watch_events w WHERE w.title_id = t.id)
-    OR EXISTS (SELECT 1 FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.title_id = t.id AND l.kind = 'watchlist'))
+CROSS JOIN LATERAL (
+  SELECT EXISTS (SELECT 1 FROM watch_events w WHERE w.title_id = t.id)
+    OR EXISTS (SELECT 1 FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.title_id = t.id AND l.kind = 'watchlist') AS used
+) u
+WHERE t.kind = 'show' AND t.tmdb_id IS NOT NULL AND t.merged_into_id IS NULL
+  AND (u.used OR t.outline_requested_at > now() - interval '30 days')
   AND (t.outline_refreshed_at IS NULL
     OR t.outline_refreshed_at < now() - CASE
       WHEN EXISTS (
@@ -671,7 +675,7 @@ WHERE t.kind = 'show' AND t.tmdb_id IS NOT NULL
       ) THEN interval '7 days'
       ELSE interval '30 days'
     END)
-ORDER BY t.outline_refreshed_at NULLS FIRST
+ORDER BY u.used DESC, t.outline_refreshed_at NULLS FIRST, t.outline_requested_at
 LIMIT $1
 `
 
@@ -1009,7 +1013,7 @@ func (q *Queries) LeaveOutWikidata(ctx context.Context, arg LeaveOutWikidataPara
 }
 
 const lockTitle = `-- name: LockTitle :one
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles WHERE id = $1 FOR UPDATE
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockTitle(ctx context.Context, id int64) (Title, error) {
@@ -1051,6 +1055,7 @@ func (q *Queries) LockTitle(ctx context.Context, id int64) (Title, error) {
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
@@ -1537,7 +1542,7 @@ func (q *Queries) PendingClasses(ctx context.Context, qids []string) ([]Wikidata
 }
 
 const pendingTitles = `-- name: PendingTitles :many
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles WHERE wikidata_id = ANY($1::text[]) AND merged_into_id IS NULL ORDER BY id
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles WHERE wikidata_id = ANY($1::text[]) AND merged_into_id IS NULL ORDER BY id
 `
 
 func (q *Queries) PendingTitles(ctx context.Context, qids []string) ([]Title, error) {
@@ -1585,6 +1590,7 @@ func (q *Queries) PendingTitles(ctx context.Context, qids []string) ([]Title, er
 			&i.Studios,
 			&i.Networks,
 			&i.Released,
+			&i.OutlineRequestedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1715,6 +1721,16 @@ UPDATE episodes SET removed_at = now() WHERE id = $1
 
 func (q *Queries) RemoveEpisode(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, removeEpisode, id)
+	return err
+}
+
+const requestOutline = `-- name: RequestOutline :exec
+UPDATE titles SET outline_requested_at = now()
+WHERE id = $1 AND (outline_requested_at IS NULL OR outline_requested_at < now() - interval '1 day')
+`
+
+func (q *Queries) RequestOutline(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, requestOutline, id)
 	return err
 }
 
@@ -2090,7 +2106,7 @@ func (q *Queries) TakeTitleTMDB(ctx context.Context, arg TakeTitleTMDBParams) (*
 }
 
 const titleByExternalID = `-- name: TitleByExternalID :one
-SELECT t.id, t.kind, t.slug, t.name, t.year, t.tmdb_id, t.created_at, t.updated_at, t.outline_refreshed_at, t.tmdb_missing_at, t.original_name, t.runtime_minutes, t.wikidata_id, t.wikidata_checked_at, t.merged_into_id, t.wikidata_deleted_at, t.wikidata_instance_of, t.wikidata_genres, t.wikidata_countries, t.wikidata_languages, t.sitelinks, t.started, t.ended, t.genres, t.type_flags, t.adult, t.countries, t.languages, t.facts_version, t.sexual_content, t.search_name, t.search_original, t.studios, t.networks, t.released
+SELECT t.id, t.kind, t.slug, t.name, t.year, t.tmdb_id, t.created_at, t.updated_at, t.outline_refreshed_at, t.tmdb_missing_at, t.original_name, t.runtime_minutes, t.wikidata_id, t.wikidata_checked_at, t.merged_into_id, t.wikidata_deleted_at, t.wikidata_instance_of, t.wikidata_genres, t.wikidata_countries, t.wikidata_languages, t.sitelinks, t.started, t.ended, t.genres, t.type_flags, t.adult, t.countries, t.languages, t.facts_version, t.sexual_content, t.search_name, t.search_original, t.studios, t.networks, t.released, t.outline_requested_at
 FROM titles t
 JOIN external_ids e ON e.title_id = t.id
 WHERE e.provider = $1 AND e.value = $2 AND t.kind = $3
@@ -2141,12 +2157,13 @@ func (q *Queries) TitleByExternalID(ctx context.Context, arg TitleByExternalIDPa
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
 
 const titleByID = `-- name: TitleByID :one
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles WHERE id = $1 AND kind = $2
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles WHERE id = $1 AND kind = $2
 `
 
 type TitleByIDParams struct {
@@ -2193,12 +2210,13 @@ func (q *Queries) TitleByID(ctx context.Context, arg TitleByIDParams) (Title, er
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
 
 const titleBySlug = `-- name: TitleBySlug :one
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles WHERE slug = $1 AND kind = $2
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles WHERE slug = $1 AND kind = $2
 `
 
 type TitleBySlugParams struct {
@@ -2245,12 +2263,13 @@ func (q *Queries) TitleBySlug(ctx context.Context, arg TitleBySlugParams) (Title
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
 
 const titleByTMDB = `-- name: TitleByTMDB :one
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles WHERE tmdb_id = $1 AND kind = $2
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles WHERE tmdb_id = $1 AND kind = $2
 `
 
 type TitleByTMDBParams struct {
@@ -2297,12 +2316,13 @@ func (q *Queries) TitleByTMDB(ctx context.Context, arg TitleByTMDBParams) (Title
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
 
 const titleByWikidata = `-- name: TitleByWikidata :one
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles
 WHERE kind = $1 AND wikidata_id = $2 AND merged_into_id IS NULL
 ORDER BY id
 LIMIT 1
@@ -2352,6 +2372,7 @@ func (q *Queries) TitleByWikidata(ctx context.Context, arg TitleByWikidataParams
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }
@@ -2408,7 +2429,7 @@ func (q *Queries) TitleInUse(ctx context.Context, id int64) (bool, error) {
 }
 
 const titleSharingWikidata = `-- name: TitleSharingWikidata :one
-SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released FROM titles
+SELECT id, kind, slug, name, year, tmdb_id, created_at, updated_at, outline_refreshed_at, tmdb_missing_at, original_name, runtime_minutes, wikidata_id, wikidata_checked_at, merged_into_id, wikidata_deleted_at, wikidata_instance_of, wikidata_genres, wikidata_countries, wikidata_languages, sitelinks, started, ended, genres, type_flags, adult, countries, languages, facts_version, sexual_content, search_name, search_original, studios, networks, released, outline_requested_at FROM titles
 WHERE kind = $1 AND wikidata_id = $2 AND id <> $3 AND merged_into_id IS NULL
 ORDER BY id
 LIMIT 1
@@ -2459,6 +2480,7 @@ func (q *Queries) TitleSharingWikidata(ctx context.Context, arg TitleSharingWiki
 		&i.Studios,
 		&i.Networks,
 		&i.Released,
+		&i.OutlineRequestedAt,
 	)
 	return i, err
 }

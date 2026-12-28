@@ -145,9 +145,12 @@ UPDATE titles SET outline_refreshed_at = now(), tmdb_missing_at = sqlc.narg(miss
 -- name: DueOutlines :many
 SELECT t.id, t.tmdb_id
 FROM titles t
-WHERE t.kind = 'show' AND t.tmdb_id IS NOT NULL
-  AND (EXISTS (SELECT 1 FROM watch_events w WHERE w.title_id = t.id)
-    OR EXISTS (SELECT 1 FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.title_id = t.id AND l.kind = 'watchlist'))
+CROSS JOIN LATERAL (
+  SELECT EXISTS (SELECT 1 FROM watch_events w WHERE w.title_id = t.id)
+    OR EXISTS (SELECT 1 FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.title_id = t.id AND l.kind = 'watchlist') AS used
+) u
+WHERE t.kind = 'show' AND t.tmdb_id IS NOT NULL AND t.merged_into_id IS NULL
+  AND (u.used OR t.outline_requested_at > now() - interval '30 days')
   AND (t.outline_refreshed_at IS NULL
     OR t.outline_refreshed_at < now() - CASE
       WHEN EXISTS (
@@ -157,8 +160,12 @@ WHERE t.kind = 'show' AND t.tmdb_id IS NOT NULL
       ) THEN interval '7 days'
       ELSE interval '30 days'
     END)
-ORDER BY t.outline_refreshed_at NULLS FIRST
+ORDER BY u.used DESC, t.outline_refreshed_at NULLS FIRST, t.outline_requested_at
 LIMIT $1;
+
+-- name: RequestOutline :exec
+UPDATE titles SET outline_requested_at = now()
+WHERE id = $1 AND (outline_requested_at IS NULL OR outline_requested_at < now() - interval '1 day');
 
 -- name: DueWikidata :many
 SELECT t.id, t.kind, t.tmdb_id, t.wikidata_id, t.wikidata_deleted_at,

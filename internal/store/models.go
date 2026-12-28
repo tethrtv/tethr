@@ -483,6 +483,7 @@ type Title struct {
 	Studios            []string
 	Networks           []string
 	Released           *time.Time
+	OutlineRequestedAt *time.Time
 }
 
 type TvmazeEpisode struct {
