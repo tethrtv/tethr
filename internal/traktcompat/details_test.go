@@ -228,3 +228,65 @@ func TestScrobbleByName(t *testing.T) {
 		t.Errorf("history = %v", history)
 	}
 }
+
+func TestAskingForEpisodesFetchesThem(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	c, _ := signIn(t, db)
+	catalogueTitle(t, db, "show", core.WikidataTitle{QID: "Q3", Name: "Severance", Year: 2022, TMDB: 95396, IDs: map[string][]string{"imdb": {"tt11280740"}}, Sitelinks: 60})
+	catalogueTitle(t, db, "show", core.WikidataTitle{QID: "Q4", Name: "Andor", Year: 2022, TMDB: 83867, IDs: map[string][]string{"imdb": {"tt9253284"}}, Sitelinks: 60})
+	due := func() []int32 {
+		t.Helper()
+		rows, err := core.DueOutlines(ctx, db, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := []int32{}
+		for _, r := range rows {
+			ids = append(ids, *r.TmdbID)
+		}
+		return ids
+	}
+
+	token := c.token
+	c.token = ""
+	if seasons := c.list("GET", "/shows/tt11280740/seasons", nil); len(seasons) != 0 {
+		t.Fatalf("seasons = %v", seasons)
+	}
+	if rec := c.do("GET", "/shows/tt9253284/seasons/1/episodes/1", nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("episode = %d", rec.Code)
+	}
+	if got := due(); len(got) != 0 {
+		t.Fatalf("an app with nobody signed in queued %v", got)
+	}
+
+	c.token = token
+	if seasons := c.list("GET", "/shows/tt11280740/seasons?extended=episodes", nil); len(seasons) != 0 {
+		t.Fatalf("seasons before the fetch = %v", seasons)
+	}
+	if got := due(); len(got) != 1 || got[0] != 95396 {
+		t.Fatalf("due after asking for seasons = %v", got)
+	}
+	if rec := c.do("GET", "/shows/tt9253284/seasons/1/episodes/1", nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("episode before the fetch = %d", rec.Code)
+	}
+	if got := due(); len(got) != 2 {
+		t.Fatalf("due after asking for an episode = %v", got)
+	}
+	if rec := c.do("GET", "/shows/nope/seasons", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown show = %d", rec.Code)
+	}
+
+	shows, err := core.LookUp(ctx, db, "show", core.IDs{TMDB: 95396}, false)
+	if err != nil || len(shows) != 1 {
+		t.Fatal(shows, err)
+	}
+	past := time.Now().AddDate(-1, 0, 0)
+	if err := core.SaveOutline(ctx, db, shows[0].Title.ID, []core.OutlineEpisode{{TMDBID: 11, Season: 1, Number: 1, FirstAired: &past}}); err != nil {
+		t.Fatal(err)
+	}
+	seasons := c.list("GET", "/shows/tt11280740/seasons?extended=episodes", nil)
+	if len(seasons) != 1 || len(seasons[0]["episodes"].([]any)) != 1 {
+		t.Errorf("seasons after the fetch = %v", seasons)
+	}
+}

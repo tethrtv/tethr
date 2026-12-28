@@ -20,6 +20,15 @@ func DueOutlines(ctx context.Context, db *pgxpool.Pool, limit int32) ([]store.Du
 	return store.New(db).DueOutlines(ctx, limit)
 }
 
+func RequestOutline(ctx context.Context, db store.DBTX, show Ref) error {
+	q := store.New(db)
+	t, err := resolveTitle(ctx, q, "show", show.IDs, false)
+	if err != nil {
+		return err
+	}
+	return q.RequestOutline(ctx, t.ID)
+}
+
 func OutlineMissing(ctx context.Context, db *pgxpool.Pool, showID int64) error {
 	now := time.Now()
 	return store.New(db).OutlineDone(ctx, store.OutlineDoneParams{ID: showID, MissingAt: &now})
