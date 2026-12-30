@@ -591,5 +591,8 @@ UPDATE titles t SET tmdb_id = sqlc.narg(tmdb_id), outline_refreshed_at = NULL, t
 WHERE t.id = sqlc.arg(id)
   AND NOT EXISTS (SELECT 1 FROM titles o WHERE o.kind = t.kind AND o.tmdb_id = sqlc.narg(tmdb_id) AND o.id <> t.id);
 
+-- name: ReleaseMergedTMDB :exec
+UPDATE titles SET tmdb_id = NULL, updated_at = now() WHERE merged_into_id = sqlc.arg(into_id)::bigint AND tmdb_id = sqlc.arg(tmdb_id)::int;
+
 -- name: ForgetEpisodeTMDB :exec
-UPDATE episodes SET tmdb_episode_id = NULL WHERE show_id = $1;
+UPDATE episodes SET tmdb_episode_id = NULL WHERE show_id = $1 AND removed_at IS NULL;

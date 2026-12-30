@@ -901,7 +901,7 @@ func (q *Queries) FeedCursor(ctx context.Context) (time.Time, error) {
 }
 
 const forgetEpisodeTMDB = `-- name: ForgetEpisodeTMDB :exec
-UPDATE episodes SET tmdb_episode_id = NULL WHERE show_id = $1
+UPDATE episodes SET tmdb_episode_id = NULL WHERE show_id = $1 AND removed_at IS NULL
 `
 
 func (q *Queries) ForgetEpisodeTMDB(ctx context.Context, showID int64) error {
@@ -1712,6 +1712,20 @@ type ReleaseEpisodeIDsParams struct {
 
 func (q *Queries) ReleaseEpisodeIDs(ctx context.Context, arg ReleaseEpisodeIDsParams) error {
 	_, err := q.db.Exec(ctx, releaseEpisodeIDs, arg.TmdbIds, arg.ShowID)
+	return err
+}
+
+const releaseMergedTMDB = `-- name: ReleaseMergedTMDB :exec
+UPDATE titles SET tmdb_id = NULL, updated_at = now() WHERE merged_into_id = $1::bigint AND tmdb_id = $2::int
+`
+
+type ReleaseMergedTMDBParams struct {
+	IntoID int64
+	TmdbID int32
+}
+
+func (q *Queries) ReleaseMergedTMDB(ctx context.Context, arg ReleaseMergedTMDBParams) error {
+	_, err := q.db.Exec(ctx, releaseMergedTMDB, arg.IntoID, arg.TmdbID)
 	return err
 }
 
