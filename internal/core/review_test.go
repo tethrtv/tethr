@@ -280,6 +280,95 @@ func TestAcceptFixesFromWikidata(t *testing.T) {
 	}
 }
 
+func TestAcceptTakesTMDBFromMergedTitle(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	lookUp := func(tmdb int64) int64 {
+		t.Helper()
+		items, err := LookUp(ctx, db, "show", IDs{TMDB: tmdb}, false)
+		if err != nil || len(items) != 1 {
+			t.Fatalf("look up TMDB %d = %+v, %v", tmdb, items, err)
+		}
+		return items[0].Title.ID
+	}
+	kept := reviewTitle(t, db, "show", WikidataTitle{QID: "Q8", Name: "Fafner", Year: 2004, TMDB: 1})
+	merged := reviewTitle(t, db, "show", WikidataTitle{QID: "Q9", Name: "Fafner", Year: 2004, TMDB: 2})
+	if err := SaveOutline(ctx, db, kept, []OutlineEpisode{{TMDBID: 101, Season: 1, Number: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{kept, merged} {
+		if _, err := SaveWikidata(ctx, db, id, "show", WikidataTitle{QID: "Q1", Name: "Fafner", Year: 2004, TMDB: 2}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if lookUp(1) != kept || lookUp(2) != kept {
+		t.Fatal("both TMDB IDs should lead to the kept title after the merge")
+	}
+	if err := FlagForReview(ctx, db, []ReviewFlag{{Kind: TMDBDiffers, QID: "Q1", Title: kept, Subject: "tmdb", Wikidata: "2"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := AcceptReview(ctx, db, strconv.FormatInt(openReview(t, db)[0].ID, 10)); err != nil {
+		t.Fatalf("accepting an ID held by a title merged into this one = %v", err)
+	}
+	var keptTMDB, mergedTMDB, episodeTMDB *int32
+	if err := db.QueryRow(ctx, `SELECT k.tmdb_id, m.tmdb_id, e.tmdb_episode_id FROM titles k JOIN titles m ON m.merged_into_id = k.id JOIN episodes e ON e.show_id = k.id WHERE k.id = $1 AND m.id = $2`, kept, merged).Scan(&keptTMDB, &mergedTMDB, &episodeTMDB); err != nil {
+		t.Fatal(err)
+	}
+	if deref(keptTMDB) != 2 || mergedTMDB != nil || episodeTMDB != nil {
+		t.Errorf("after accepting: kept has TMDB %d, merged %v, episode %v, want 2 on the kept title only", deref(keptTMDB), mergedTMDB, episodeTMDB)
+	}
+	if lookUp(2) != kept {
+		t.Error("Wikidata's TMDB ID should still lead to the kept title")
+	}
+	if open := openReview(t, db); len(open) != 0 {
+		t.Errorf("open = %+v", open)
+	}
+}
+
+func TestAcceptKeepsWatchesOfMergedShow(t *testing.T) {
+	db := dbtest.New(t)
+	ctx := context.Background()
+	caller, _, _ := connectedProfile(t, db)
+	kept := reviewTitle(t, db, "show", WikidataTitle{QID: "Q8", Name: "Fafner", Year: 2004, TMDB: 1})
+	merged := reviewTitle(t, db, "show", WikidataTitle{QID: "Q9", Name: "Fafner", Year: 2004, TMDB: 2})
+	old := []OutlineEpisode{{TMDBID: 101, Season: 1, Number: 1}}
+	full := []OutlineEpisode{{TMDBID: 201, Season: 1, Number: 1}, {TMDBID: 202, Season: 1, Number: 2}}
+	outline := func(id int64, episodes []OutlineEpisode) {
+		t.Helper()
+		if err := SaveOutline(ctx, db, id, episodes); err != nil {
+			t.Fatal(err)
+		}
+	}
+	outline(kept, old)
+	outline(merged, full)
+	season, number := int32(1), int32(2)
+	if _, err := ScrobbleStop(ctx, db, caller, Scrobble{Ref: Ref{Kind: "episode", Show: IDs{TMDB: 2}, Season: &season, Number: &number}, Progress: 100}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{kept, merged} {
+		if _, err := SaveWikidata(ctx, db, id, "show", WikidataTitle{QID: "Q1", Name: "Fafner", Year: 2004, TMDB: 2}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	outline(kept, old)
+	if err := FlagForReview(ctx, db, []ReviewFlag{{Kind: TMDBDiffers, QID: "Q1", Title: kept, Subject: "tmdb", Wikidata: "2"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AcceptReview(ctx, db, strconv.FormatInt(openReview(t, db)[0].ID, 10)); err != nil {
+		t.Fatal(err)
+	}
+	outline(kept, full)
+
+	var live, watched int
+	if err := db.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE EXISTS (SELECT 1 FROM watch_events w WHERE w.episode_id = e.id)) FROM episodes e WHERE e.show_id = $1 AND e.removed_at IS NULL`, kept).Scan(&live, &watched); err != nil {
+		t.Fatal(err)
+	}
+	if live != 2 || watched != 1 {
+		t.Errorf("after the new outline: %d episodes, %d watched, want 2 with the merged show's watch on one of them", live, watched)
+	}
+}
+
 func TestCatalogueChecks(t *testing.T) {
 	db := dbtest.New(t)
 	ctx := context.Background()

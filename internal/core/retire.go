@@ -76,6 +76,9 @@ func takeWikidataTMDB(ctx context.Context, q *store.Queries, titleID int64, tmdb
 	if err != nil {
 		return err
 	}
+	if err := q.ReleaseMergedTMDB(ctx, store.ReleaseMergedTMDBParams{IntoID: t.ID, TmdbID: tmdb}); err != nil {
+		return err
+	}
 	return setTMDB(ctx, q, t, &tmdb)
 }
 
